@@ -11,73 +11,91 @@ async function renderCatalogTab() {
   const showStock = biz.track_inventory_qty === true;
   const showImgs = biz.enable_item_images !== false;
 
-  const { data: items } = await db
+  const { data: items, error } = await db
     .from("catalog_items")
     .select("*")
     .eq("business_id", biz.business_id)
     .order("created_at", { ascending: false });
 
+  if (error) {
+    el.innerHTML = '<div class="order-card" style="color:#fb7185;">Error loading catalog: ' + error.message + '</div>';
+    return;
+  }
+
   const list = items || [];
-  const existingCats = [...new Set(list.map(i => (i.category || "").trim()).filter(Boolean))];
-  if (existingCats.length === 0) existingCats.push("General");
+  const catSet = new Set();
+  list.forEach(function(i) {
+    const c = (i.category || "").trim();
+    if (c) catSet.add(c);
+  });
+  if (catSet.size === 0) catSet.add("General");
+  const existingCats = Array.from(catSet);
 
-  el.innerHTML = `
-    <div class="order-card">
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add New ${catNoun} Item</h3>
-      <input id="newItemName" placeholder="Item / Service Name (e.g. Milk - A glass)" />
+  const catOptionsHtml = existingCats.map(function(c) {
+    return '<option value="' + c.replace(/"/g, "&quot;") + '">' + c + '</option>';
+  }).join("") + '<option value="__NEW__">➕ Create New Category...</option>';
 
-      <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:5px;">📂 Category / Section:</label>
-      <select id="newItemCatSelect" onchange="toggleNewCatInput()">
-        ${existingCats.map(c => `<option value="${c}">${c}</option>`).join("")}
-        <option value="__NEW__">➕ Create New Category...</option>
-      </select>
-      <input id="newItemCatCustom" class="hidden" placeholder="Enter new category name (e.g. Beverages)" />
+  const manageCatsHtml = existingCats.map(function(c) {
+    const count = list.filter(function(i) { return (i.category || "General") === c; }).length;
+    const enc = encodeURIComponent(c);
+    const delBtn = c !== "General"
+      ? '<button data-cat="' + enc + '" onclick="deleteCategory(decodeURIComponent(this.dataset.cat))" class="btn-exit">🗑️</button>'
+      : '';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;gap:8px;">' +
+      '<span style="font-size:13px;font-weight:700;">📂 ' + c + ' <span style="font-size:11px;color:#94a3b8;font-weight:400;">(' + count + ')</span></span>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button data-cat="' + enc + '" onclick="renameCategory(decodeURIComponent(this.dataset.cat))" class="btn-sm">✏️ Rename</button>' +
+        delBtn +
+      '</div></div>';
+  }).join("");
 
-      <div style="display:flex;gap:8px;">
-        <input id="newItemPrice" type="number" placeholder="Price (KES)" style="flex:1;" />
-        <input id="newItemPack" type="number" placeholder="Pack Fee (0)" style="flex:1;" />
-      </div>
-      <input id="newItemDesc" placeholder="Short description (optional)" />
-      ${showPairing ? '<select id="newItemRole"><option value="MAIN">Main Item / Service</option><option value="ADDON">Add-On / Accompaniment</option></select>' : ''}
-      ${showStock ? '<input id="newItemStock" type="number" placeholder="Available Stock Qty" />' : ''}
-      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
-      <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
-    </div>
+  const itemsHtml = list.map(function(it) {
+    const activeBg = it.is_available !== false ? "#065f46" : "#7f1d1d";
+    const activeTxt = it.is_available !== false ? "✅ Active" : "⛔ Hidden";
+    const picBtn = showImgs
+      ? '<button onclick="toggleItemField(\'' + it.item_id + '\',\'show_image\',' + (it.show_image === false) + ')" class="btn-sm">' + (it.show_image !== false ? "🖼️ Pic ON" : "🚫 Pic OFF") + '</button>'
+      : '';
+    const photoLink = it.image_url
+      ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#34d399;">🖼️ View Photo</a>'
+      : '';
+    return '<div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+      '<div style="flex:1;">' +
+        '<div style="font-weight:800;font-size:14px;">' + it.item_name + ' <span style="font-size:10px;color:#34d399;">[' + (it.item_role || "MAIN") + ']</span></div>' +
+        '<div style="font-size:11px;color:#38bdf8;font-weight:600;">📂 ' + (it.category || "General") + '</div>' +
+        '<div style="font-size:12px;color:#94a3b8;">KES ' + it.price_kes + (it.packaging_fee_kes > 0 ? " (+KES " + it.packaging_fee_kes + " pack)" : "") + (showStock ? " • Stock: " + (it.stock_qty || 0) : "") + '</div>' +
+        photoLink +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;">' +
+        '<button onclick="toggleItemField(\'' + it.item_id + '\',\'is_available\',' + (it.is_available === false) + ')" class="btn-sm" style="background:' + activeBg + ';color:#fff;">' + activeTxt + '</button>' +
+        picBtn +
+        '<button onclick="deleteCatalogItem(\'' + it.item_id + '\')" class="btn-exit">🗑️ Delete</button>' +
+      '</div></div>';
+  }).join("");
 
-    <div class="order-card">
-      <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🗂️ Manage Categories (${existingCats.length})</h3>
-      <p style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Fix typos or remove an unneeded category (items move safely to General):</p>
-      ${existingCats.map((c, idx) => {
-        const count = list.filter(i => (i.category || "General") === c).length;
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;gap:8px;">
-          <span style="font-size:13px;font-weight:700;">📂 ${c} <span style="font-size:11px;color:#94a3b8;font-weight:400;">(${count} items)</span></span>
-          <div style="display:flex;gap:6px;">
-            <button data-cat="${encodeURIComponent(c)}" onclick="renameCategory(decodeURIComponent(this.dataset.cat))" class="btn-sm">✏️ Rename</button>
-            ${c !== "General" ? `<button data-cat="${encodeURIComponent(c)}" onclick="deleteCategory(decodeURIComponent(this.dataset.cat))" class="btn-exit">🗑️</button>` : ""}
-          </div>
-        </div>`;
-      }).join("")}
-    </div>
-
-    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${list.length})</div>
-    <div>${list.map(it => `
-      <div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <div style="flex:1;">
-          <div style="font-weight:800;font-size:14px;">${it.item_name} <span style="font-size:10px;color:#34d399;">[${it.item_role || "MAIN"}]</span></div>
-          <div style="font-size:11px;color:#38bdf8;font-weight:600;">📂 ${it.category || "General"}</div>
-          <div style="font-size:12px;color:#94a3b8;">KES ${it.price_kes}${it.packaging_fee_kes > 0 ? " (+KES " + it.packaging_fee_kes + " pack)" : ""}${showStock ? " • Stock: " + (it.stock_qty ?? 0) : ""}</div>
-          ${it.image_url ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#34d399;">🖼️ View Photo</a>' : ''}
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          <button onclick="toggleItemField('${it.item_id}','is_available',${it.is_available === false})" class="btn-sm" style="background:${it.is_available !== false ? "#065f46" : "#7f1d1d"};color:#fff;">
-            ${it.is_available !== false ? "✅ Active" : "⛔ Hidden"}
-          </button>
-          ${showImgs ? '<button onclick="toggleItemField(\'' + it.item_id + '\',\'show_image\',' + (it.show_image === false) + ')" class="btn-sm">' + (it.show_image !== false ? "🖼️ Pic ON" : "🚫 Pic OFF") + '</button>' : ''}
-          <button onclick="deleteCatalogItem('${it.item_id}')" class="btn-exit">🗑️ Delete</button>
-        </div>
-      </div>
-    `).join("")}</div>
-  `;
+  el.innerHTML =
+    '<div class="order-card">' +
+      '<h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add New ' + catNoun + ' Item</h3>' +
+      '<input id="newItemName" placeholder="Item / Service Name (e.g. Milk - A glass)" />' +
+      '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:5px;">📂 Category / Section:</label>' +
+      '<select id="newItemCatSelect" onchange="toggleNewCatInput()">' + catOptionsHtml + '</select>' +
+      '<input id="newItemCatCustom" class="hidden" placeholder="Enter new category name (e.g. Beverages)" />' +
+      '<div style="display:flex;gap:8px;">' +
+        '<input id="newItemPrice" type="number" placeholder="Price (KES)" style="flex:1;" />' +
+        '<input id="newItemPack" type="number" placeholder="Pack Fee (0)" style="flex:1;" />' +
+      '</div>' +
+      '<input id="newItemDesc" placeholder="Short description (optional)" />' +
+      (showPairing ? '<select id="newItemRole"><option value="MAIN">Main Item / Service</option><option value="ADDON">Add-On / Accompaniment</option></select>' : '') +
+      (showStock ? '<input id="newItemStock" type="number" placeholder="Available Stock Qty" />' : '') +
+      (showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : '') +
+      '<button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ' + catNoun + '</button>' +
+    '</div>' +
+    '<div class="order-card">' +
+      '<h3 style="font-size:14px;font-weight:800;margin-bottom:6px;">🗂️ Manage Categories (' + existingCats.length + ')</h3>' +
+      '<p style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Rename typos or delete unneeded categories:</p>' +
+      manageCatsHtml +
+    '</div>' +
+    '<div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ' + catNoun + ' (' + list.length + ')</div>' +
+    '<div>' + itemsHtml + '</div>';
 }
 
 function toggleNewCatInput() {
@@ -88,25 +106,17 @@ function toggleNewCatInput() {
 async function renameCategory(oldName) {
   const newName = prompt("Rename category '" + oldName + "' to:", oldName);
   if (!newName || !newName.trim() || newName.trim() === oldName) return;
-  const { error } = await db
-    .from("catalog_items")
-    .update({ category: newName.trim() })
-    .eq("business_id", biz.business_id)
-    .eq("category", oldName);
+  const { error } = await db.from("catalog_items").update({ category: newName.trim() }).eq("business_id", biz.business_id).eq("category", oldName);
   if (error) return toast(error.message, true);
   toast("Renamed to " + newName.trim());
   await renderCatalogTab();
 }
 
 async function deleteCategory(catName) {
-  if (!confirm("Remove category '" + catName + "'? All items in it will be moved to 'General'.")) return;
-  const { error } = await db
-    .from("catalog_items")
-    .update({ category: "General" })
-    .eq("business_id", biz.business_id)
-    .eq("category", catName);
+  if (!confirm("Remove category '" + catName + "'? Items will move to 'General'.")) return;
+  const { error } = await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", catName);
   if (error) return toast(error.message, true);
-  toast("Category removed (items moved to General)");
+  toast("Category removed");
   await renderCatalogTab();
 }
 
@@ -118,24 +128,23 @@ async function deleteCatalogItem(itemId) {
   await renderCatalogTab();
 }
 
-function compressImage(file, maxWidth = 800, quality = 0.75) {
-  return new Promise((resolve) => {
+function compressImage(file, maxWidth, quality) {
+  return new Promise(function(resolve) {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = function(e) {
       const img = new Image();
-      img.onload = () => {
+      img.onload = function() {
         const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function(blob) { resolve(blob || file); }, "image/jpeg", quality);
       };
-      img.onerror = () => resolve(file);
+      img.onerror = function() { resolve(file); };
       img.src = e.target.result;
     };
-    reader.onerror = () => resolve(file);
+    reader.onerror = function() { resolve(file); };
     reader.readAsDataURL(file);
   });
 }
@@ -180,13 +189,3 @@ async function createCatalogItem() {
   });
 
   btn.textContent = "Save";
-  if (error) return toast(error.message, true);
-  toast("Saved under " + category + "!");
-  await renderCatalogTab();
-}
-
-async function toggleItemField(id, field, val) {
-  await db.from("catalog_items").update({ [field]: val }).eq("item_id", id);
-  toast("Updated!");
-  await renderCatalogTab();
-}
