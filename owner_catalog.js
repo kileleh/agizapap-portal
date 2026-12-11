@@ -21,23 +21,32 @@ async function renderCatalogTab() {
   const cats = Array.from(new Set(list.map(i => (i.category || "").trim()).filter(Boolean)));
   if (!cats.length) cats.push("General");
 
-  const subNav = `<div style="display:flex;gap:6px;margin-bottom:14px;">
-    <button onclick="setCatSub('ADD')" class="tab-btn ${catSubTab === "ADD" ? "active" : ""}" style="flex:1;">➕ Add Item</button>
-    <button onclick="setCatSub('ITEMS')" class="tab-btn ${catSubTab === "ITEMS" ? "active" : ""}" style="flex:1;">📋 Items (${list.length})</button>
-    <button onclick="setCatSub('CATS')" class="tab-btn ${catSubTab === "CATS" ? "active" : ""}" style="flex:1;">🗂️ Categories (${cats.length})</button>
+  const subNav = `<div class="sub-nav">
+    <button onclick="setCatSub('ADD')" class="tab-btn ${catSubTab === "ADD" ? "active" : ""}">➕ Add Item</button>
+    <button onclick="setCatSub('ITEMS')" class="tab-btn ${catSubTab === "ITEMS" ? "active" : ""}">📋 Items (${list.length})</button>
+    <button onclick="setCatSub('CATS')" class="tab-btn ${catSubTab === "CATS" ? "active" : ""}">🗂️ Categories (${cats.length})</button>
   </div>`;
 
   let bodyHtml = "";
   if (catSubTab === "ADD") {
     const opts = cats.map(c => `<option value="${c}">${c}</option>`).join("") + `<option value="NEW_CAT">+ New Category...</option>`;
     bodyHtml = `<div class="order-card">
-      <h3 style="margin-bottom:10px;">➕ Add New ${catNoun} Item</h3>
-      <input id="newItemName" placeholder="Item Name" />
+      <h3 style="font-size:17px;font-weight:700;margin-bottom:16px;">➕ Add New ${catNoun} Item</h3>
+      <label class="fld-lbl">Item Name</label>
+      <input id="newItemName" type="text" placeholder="e.g., Classic Beef Burger" />
+      <label class="fld-lbl">Category</label>
       <select id="newItemCatSelect" onchange="togNewCat()">${opts}</select>
-      <input id="newItemCatCustom" class="hidden" placeholder="New Category Name" />
-      <input id="newItemPrice" type="number" placeholder="Price (KES)" />
-      <select id="newItemRole"><option value="MAIN">Main Item</option><option value="ADDON">Add-On</option></select>
-      <input id="newItemFile" type="file" accept="image/*" />
+      <input id="newItemCatCustom" class="hidden" type="text" placeholder="New Category Name" />
+      <label class="fld-lbl">Price</label>
+      <div class="price-wrap"><span class="price-prefix">KES</span><input id="newItemPrice" type="number" placeholder="0" /></div>
+      <label class="fld-lbl">Item Type</label>
+      <select id="newItemRole"><option value="MAIN">Main Item</option><option value="ADDON">Add-On / Side</option></select>
+      <label class="fld-lbl">Item Photo</label>
+      <label for="newItemFile" class="upload-box">
+        <div><div id="uploadTitle" style="font-size:13px;font-weight:600;color:#f8fafc;">Upload Photo</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">PNG, JPG or WEBP (Max 5MB)</div></div>
+        <span style="font-size:18px;">📸</span>
+      </label>
+      <input id="newItemFile" type="file" accept="image/*" class="hidden" onchange="document.getElementById('uploadTitle').textContent = this.files.item(0) ? this.files.item(0).name : 'Upload Photo'" />
       <button onclick="saveItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
     </div>`;
   } else if (catSubTab === "CATS") {
@@ -45,20 +54,20 @@ async function renderCatalogTab() {
       const cnt = list.filter(i => (i.category || "General") === c).length;
       const enc = encodeURIComponent(c);
       const del = c !== "General" ? `<button data-c="${enc}" onclick="delCat(decodeURIComponent(this.dataset.c))" class="btn-exit">Delete</button>` : "";
-      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1e293b;">
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1f293d;">
         <span><b>📂 ${c}</b> <small style="color:#94a3b8;">(${cnt})</small></span>
         <div style="display:flex;gap:6px;"><button data-c="${enc}" onclick="renCat(decodeURIComponent(this.dataset.c))" class="btn-sm">Rename</button>${del}</div>
       </div>`;
     }).join("");
-    bodyHtml = `<div class="order-card"><h3 style="margin-bottom:8px;">🗂️ Manage Categories (${cats.length})</h3>${catHtml}</div>`;
+    bodyHtml = `<div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">🗂️ Manage Categories (${cats.length})</h3>${catHtml}</div>`;
   } else {
     bodyHtml = list.map(it => {
       const bg = it.is_available !== false ? "#065f46" : "#7f1d1d";
       const encName = encodeURIComponent(it.item_name);
       return `<div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div><b>${it.item_name}</b><div style="font-size:11px;color:#38bdf8;">${it.category || "General"} • KES ${it.price_kes}</div></div>
+        <div><b>${it.item_name}</b><div style="font-size:12px;color:#38bdf8;margin-top:2px;">${it.category || "General"} • KES ${it.price_kes}</div></div>
         <div style="display:flex;gap:6px;">
-          <button onclick="togItem('${it.item_id}',${it.is_available === false})" class="btn-sm" style="background:${bg};color:#fff;">${it.is_available !== false ? "Active" : "Hidden"}</button>
+          <button onclick="togItem('${it.item_id}',${it.is_available === false})" class="btn-sm" style="background:${bg};color:#fff;border:none;">${it.is_available !== false ? "Active" : "Hidden"}</button>
           <button data-n="${encName}" onclick="delItem('${it.item_id}', decodeURIComponent(this.dataset.n))" class="btn-exit">Delete</button>
         </div>
       </div>`;
@@ -74,14 +83,14 @@ async function renCat(oldName) {
   const n = prompt("Rename category '" + oldName + "' to:", oldName);
   if (!n || !n.trim()) return;
   const clean = n.trim();
-  if (clean.toLowerCase() === oldName.toLowerCase() && clean === oldName) return;
-  const dupCat = cachedItems.some(i => (i.category || "").trim().toLowerCase() === clean.toLowerCase() && (i.category || "").trim() !== oldName);
-  if (dupCat) return toast("⚠️ Category '" + clean + "' already exists!", true);
+  if (cachedItems.some(i => (i.category || "").trim().toLowerCase() === clean.toLowerCase() && (i.category || "").trim() !== oldName)) {
+    return toast("⚠️ Category '" + clean + "' already exists!", true);
+  }
   await db.from("catalog_items").update({ category: clean }).eq("business_id", biz.business_id).eq("category", oldName);
   toast("Renamed to " + clean); renderCatalogTab();
 }
 
-async function delCat(c) { if (!window.confirm("⚠️ Delete category '" + c + "'?\nAll items inside it will be moved safely to 'General'.")) return; await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Category removed"); renderCatalogTab(); }
+async function delCat(c) { if (!window.confirm("⚠️ Delete category '" + c + "'?\nAll items inside it will move safely to 'General'.")) return; await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Category removed"); renderCatalogTab(); }
 async function delItem(id, name) { if (!window.confirm("⚠️ Permanently delete '" + name + "'? This cannot be undone.")) return; await db.from("catalog_items").delete().eq("item_id", id); toast("Item deleted"); renderCatalogTab(); }
 async function togItem(id, v) { await db.from("catalog_items").update({ is_available: v }).eq("item_id", id); renderCatalogTab(); }
 
@@ -94,12 +103,8 @@ async function saveItem() {
   const fileEl = document.getElementById("newItemFile");
 
   if (!name || price <= 0) return toast("Enter name and price", true);
-  if (cachedItems.some(i => (i.item_name || "").trim().toLowerCase() === name.toLowerCase())) {
-    return toast("⚠️ '" + name + "' already exists in your menu!", true);
-  }
-  if (sel === "NEW_CAT" && customCat && cachedItems.some(i => (i.category || "").trim().toLowerCase() === customCat.toLowerCase())) {
-    return toast("⚠️ Category '" + customCat + "' already exists! Pick it from the dropdown.", true);
-  }
+  if (cachedItems.some(i => (i.item_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ '" + name + "' already exists!", true);
+  if (sel === "NEW_CAT" && customCat && cachedItems.some(i => (i.category || "").trim().toLowerCase() === customCat.toLowerCase())) return toast("⚠️ Category '" + customCat + "' already exists!", true);
 
   let url = null;
   if (fileEl.files && fileEl.files.item(0)) {
@@ -109,6 +114,6 @@ async function saveItem() {
     url = db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
   }
   const { error } = await db.from("catalog_items").insert({ business_id: biz.business_id, item_name: name, category: cat, price_kes: price, item_role: document.getElementById("newItemRole").value, image_url: url, show_image: Boolean(url), is_available: true });
-  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate item name blocked!" : error.message, true);
+  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate item blocked!" : error.message, true);
   toast("Saved!"); catSubTab = "ITEMS"; renderCatalogTab();
 }
