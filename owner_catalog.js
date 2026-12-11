@@ -20,7 +20,8 @@ async function renderCatalogTab() {
   el.innerHTML = `
     <div class="order-card">
       <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add New ${catNoun} Item</h3>
-      <input id="newItemName" placeholder="Item / Service Name" />
+      <input id="newItemName" placeholder="Item / Service Name (e.g. Milk - A glass)" />
+      <input id="newItemCat" placeholder="Category / Section (e.g. Drinks, Main Dishes)" />
       <div style="display:flex;gap:8px;">
         <input id="newItemPrice" type="number" placeholder="Price (KES)" style="flex:1;" />
         <input id="newItemPack" type="number" placeholder="Pack Fee (0)" style="flex:1;" />
@@ -28,7 +29,7 @@ async function renderCatalogTab() {
       <input id="newItemDesc" placeholder="Short description (optional)" />
       ${showPairing ? '<select id="newItemRole"><option value="MAIN">Main Item / Service</option><option value="ADDON">Add-On / Accompaniment</option></select>' : ''}
       ${showStock ? '<input id="newItemStock" type="number" placeholder="Available Stock Qty" />' : ''}
-      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed for fast WhatsApp loading):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
+      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
       <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
     </div>
     <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${(items || []).length})</div>
@@ -36,6 +37,7 @@ async function renderCatalogTab() {
       <div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div style="flex:1;">
           <div style="font-weight:800;font-size:14px;">${it.item_name} <span style="font-size:10px;color:#34d399;">[${it.item_role || "MAIN"}]</span></div>
+          <div style="font-size:11px;color:#64748b;">Section: ${it.category || "General"}</div>
           <div style="font-size:12px;color:#94a3b8;">KES ${it.price_kes}${it.packaging_fee_kes > 0 ? " (+KES " + it.packaging_fee_kes + " pack)" : ""}${showStock ? " • Stock: " + (it.stock_qty ?? 0) : ""}</div>
           ${it.image_url ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#38bdf8;">🖼️ View Photo</a>' : ''}
         </div>
@@ -74,6 +76,7 @@ function compressImage(file, maxWidth = 800, quality = 0.75) {
 
 async function createCatalogItem() {
   const name = document.getElementById("newItemName").value.trim();
+  const category = document.getElementById("newItemCat").value.trim() || "General";
   const price = Number(document.getElementById("newItemPrice").value) || 0;
   const pack = Number(document.getElementById("newItemPack").value) || 0;
   const desc = document.getElementById("newItemDesc").value.trim();
@@ -97,6 +100,7 @@ async function createCatalogItem() {
   const { error } = await db.from("catalog_items").insert({
     business_id: biz.business_id,
     item_name: name,
+    category: category,
     price_kes: price,
     packaging_fee_kes: pack,
     description: desc || null,
