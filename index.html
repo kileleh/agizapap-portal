@@ -5,67 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgizaPap Portal</title>
   <style>
-    :root {
-      --bg-main: #0b0f19;
-      --bg-card: #131a2a;
-      --bg-input: #0e1422;
-      --bg-pill: #182136;
-      --border-subtle: #1f293d;
-      --border-input: #28354d;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-green: #10b981;
-      --accent-green-hover: #059669;
-      --accent-green-soft: rgba(16, 185, 129, 0.14);
-      --danger-soft: rgba(239, 68, 68, 0.14);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
-    body { background: var(--bg-main); color: var(--text-primary); min-height: 100vh; }
-    .hidden { display: none !important; }
-    #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99; padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #fff; background: var(--accent-green-hover); box-shadow: 0 12px 28px rgba(0,0,0,0.55); }
-    #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .card { width: 100%; max-width: 390px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
-    .card h1 { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 4px; }
-    .card p.sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
-    label.fld-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
-    input, select { width: 100%; height: 46px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 12px; padding: 0 14px; color: var(--text-primary); font-size: 14px; margin-bottom: 14px; outline: none; }
-    input::placeholder { color: var(--text-muted); }
-    input:focus, select:focus { border-color: var(--accent-green); }
-    .price-wrap { display: flex; align-items: center; height: 46px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border-input); overflow: hidden; margin-bottom: 14px; }
-    .price-wrap:focus-within { border-color: var(--accent-green); }
-    .price-prefix { padding: 0 14px; height: 100%; display: inline-flex; align-items: center; background: var(--bg-pill); color: var(--text-secondary); font-size: 13px; font-weight: 700; border-right: 1px solid var(--border-input); }
-    .price-wrap input { border: none; height: 100%; margin-bottom: 0; border-radius: 0; }
-    .upload-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 12px; background: var(--bg-input); border: 1.5px dashed var(--border-input); cursor: pointer; margin-bottom: 16px; }
-    .upload-box:hover { border-color: var(--accent-green); }
-    .btn-primary { width: 100%; height: 48px; background: var(--accent-green); color: #ffffff; font-weight: 700; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; }
-    .btn-primary:hover { background: var(--accent-green-hover); }
-    .hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.6; }
-    header { position: sticky; top: 0; z-index: 30; background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--accent-green-soft); border: 1px solid rgba(16,185,129,0.35); color: var(--accent-green); margin-left: 8px; letter-spacing: 0.04em; }
-    .btn-sm { background: var(--bg-pill); color: var(--text-primary); border: 1px solid var(--border-input); padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-exit { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-main); }
-    .tab-btn { padding: 9px 6px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--text-secondary); text-align: center; cursor: pointer; }
-    .tab-btn.active { background: var(--accent-green); color: #ffffff; }
-    .sub-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--bg-card); padding: 5px; border-radius: 12px; border: 1px solid var(--border-subtle); margin-bottom: 16px; }
-    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
-    .filter-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .order-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px 16px; margin-bottom: 14px; }
-    .items-box { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 13px; line-height: 1.6; }
-    .action-row { display: flex; gap: 8px; margin-top: 10px; }
-    .act-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; }
-    #pinModal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 20px; }
-    @media (min-width: 820px) {
-      .container { max-width: 1040px; padding: 24px; }
-      #ordersList { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-      #ordersList .order-card { margin-bottom: 0; }
-    }
+    :root { --bg:#0b0f19; --card:#131a2a; --inp:#0e1422; --pill:#182136; --bdr:#1f293d; --ibdr:#28354d; --txt:#f8fafc; --sub:#94a3b8; --mut:#64748b; --grn:#10b981; --grnh:#059669; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--txt); min-height:100vh; }
+    .hidden { display:none !important; }
+    #toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99; padding:11px 18px; border-radius:12px; font-size:13px; font-weight:700; color:#fff; background:var(--grnh); }
+    #loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .card { width:100%; max-width:390px; background:var(--card); border:1px solid var(--bdr); border-radius:20px; padding:24px; }
+    .card h1 { font-size:22px; font-weight:800; margin-bottom:4px; }
+    .card p.sub { font-size:13px; color:var(--sub); margin-bottom:18px; }
+    label.fld-lbl { display:block; font-size:12px; font-weight:600; color:var(--sub); margin-bottom:6px; }
+    input, select { width:100%; height:46px; background:var(--inp); border:1px solid var(--ibdr); border-radius:12px; padding:0 14px; color:var(--txt); font-size:14px; margin-bottom:14px; outline:none; }
+    input:focus, select:focus { border-color:var(--grn); }
+    .price-wrap { display:flex; align-items:center; height:46px; border-radius:12px; background:var(--inp); border:1px solid var(--ibdr); overflow:hidden; margin-bottom:14px; }
+    .price-prefix { padding:0 14px; height:100%; display:inline-flex; align-items:center; background:var(--pill); color:var(--sub); font-size:13px; font-weight:700; border-right:1px solid var(--ibdr); }
+    .price-wrap input { border:none; height:100%; margin-bottom:0; border-radius:0; }
+    .upload-box { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; border-radius:12px; background:var(--inp); border:1.5px dashed var(--ibdr); cursor:pointer; margin-bottom:16px; }
+    .btn-primary { width:100%; height:48px; background:var(--grn); color:#fff; font-weight:700; font-size:15px; border:none; border-radius:12px; cursor:pointer; }
+    .btn-primary:hover { background:var(--grnh); }
+    .hint { margin-top:16px; padding-top:12px; border-top:1px solid var(--bdr); font-size:11px; color:var(--mut); line-height:1.6; }
+    header { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--bdr); padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+    .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:var(--grn); margin-left:8px; }
+    .btn-sm { background:var(--pill); color:var(--txt); border:1px solid var(--ibdr); padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
+    .btn-exit { background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+    nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:12px 16px; border-bottom:1px solid var(--bdr); background:var(--bg); }
+    .tab-btn { padding:9px 6px; border-radius:12px; font-size:12px; font-weight:600; border:1px solid transparent; background:transparent; color:var(--sub); text-align:center; cursor:pointer; }
+    .tab-btn.active { background:var(--grn); color:#fff; }
+    .sub-nav { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--card); padding:5px; border-radius:12px; border:1px solid var(--bdr); margin-bottom:16px; }
+    .container { max-width:480px; margin:0 auto; padding:16px; }
+    .filter-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .order-card { background:var(--card); border:1px solid var(--bdr); border-radius:16px; padding:18px 16px; margin-bottom:14px; }
+    .items-box { background:var(--inp); border:1px solid var(--bdr); border-radius:12px; padding:10px 12px; margin:10px 0; font-size:13px; line-height:1.6; }
+    .action-row { display:flex; gap:8px; margin-top:10px; }
+    .act-btn { flex:1; padding:11px; border-radius:12px; border:none; font-weight:700; font-size:12px; cursor:pointer; }
+    .modal-overlay { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; padding:20px; }
+    @media (min-width:820px) { .container{max-width:1040px;padding:24px;} #ordersList{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;} #ordersList .order-card{margin-bottom:0;} }
   </style>
 </head>
 <body>
   <div id="toast" class="hidden"></div>
-
   <div id="loginScreen">
     <div class="card">
       <h1>⚡ AgizaPap Portal</h1>
@@ -73,65 +51,42 @@
       <label class="fld-lbl">Phone Number</label>
       <input id="loginPhone" type="tel" placeholder="e.g. 0700000001" />
       <label class="fld-lbl">Staff PIN</label>
-      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing: 4px;" />
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing:4px;" />
       <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
-      <div class="hint">
-        <strong style="color:#cbd5e1;">Seeded Test Logins:</strong><br/>
-        • Owner: 0700000001 | PIN: <span style="color:#10b981;">1234</span><br/>
-        • Staff: 0700000002 | PIN: <span style="color:#10b981;">2222</span><br/>
-        • Rider: 0700000003 | PIN: <span style="color:#10b981;">3333</span>
-      </div>
+      <div class="hint">Owner: 0700000001 (1234) • Staff: 0700000002 (2222) • Rider: 0700000003 (3333)</div>
     </div>
   </div>
-
   <div id="appScreen" class="hidden" style="padding-bottom:80px;">
     <header>
-      <div>
-        <div style="display:flex;align-items:center;">
-          <h2 id="bizTitle" style="font-size:18px;font-weight:700;color:#fff;">Loading...</h2>
-          <span id="roleBadge" class="badge">ROLE</span>
-        </div>
-        <p id="staffSubtitle" style="font-size:13px;color:#94a3b8;margin-top:3px;"></p>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button id="refreshBtn" class="btn-sm">🔄</button>
-        <button id="logoutBtn" class="btn-exit">Exit</button>
-      </div>
+      <div><div style="display:flex;align-items:center;"><h2 id="bizTitle" style="font-size:18px;font-weight:700;">Loading...</h2><span id="roleBadge" class="badge">ROLE</span></div><p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:3px;"></p></div>
+      <div style="display:flex;gap:8px;"><button id="refreshBtn" class="btn-sm">🔄</button><button id="logoutBtn" class="btn-exit">Exit</button></div>
     </header>
-
     <nav id="navTabs"></nav>
-
     <main id="tabOrders" class="container">
-      <div class="filter-row">
-        <div style="display:flex;gap:6px;">
-          <button id="fltACTIVE" class="tab-btn active">Active</button>
-          <button id="fltUNPAID" class="tab-btn">Open Bills</button>
-          <button id="fltDELIVERED" class="tab-btn">Completed</button>
-        </div>
-        <span id="countBadge" style="font-size:12px;color:#94a3b8;">0</span>
-      </div>
+      <div class="filter-row"><div style="display:flex;gap:6px;"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div><span id="countBadge" style="font-size:12px;color:var(--sub);">0</span></div>
       <div id="ordersList"></div>
     </main>
-
     <section id="tabCatalog" class="container hidden"></section>
     <section id="tabSpots" class="container hidden"></section>
     <section id="tabSettings" class="container hidden"></section>
   </div>
-
-  <div id="pinModal" class="hidden">
+  <div id="pinModal" class="modal-overlay hidden">
     <div class="card" style="max-width:320px;">
       <h3 style="font-size:17px;font-weight:700;margin-bottom:6px;">🔐 Verify Handover PIN</h3>
-      <p id="pinModalSub" style="font-size:12px;color:#94a3b8;margin-bottom:14px;"></p>
-      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-family:monospace;text-transform:uppercase;color:#10b981;" />
-      <div style="display:flex;gap:8px;">
-        <button id="cancelPinBtn" class="act-btn" style="background:#182136;color:#cbd5e1;">Cancel</button>
-        <button id="submitPinBtn" class="act-btn" style="background:#10b981;color:#fff;">Complete</button>
-      </div>
+      <p id="pinModalSub" style="font-size:12px;color:var(--sub);margin-bottom:14px;"></p>
+      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-family:monospace;text-transform:uppercase;color:var(--grn);" />
+      <div style="display:flex;gap:8px;"><button id="cancelPinBtn" class="act-btn" style="background:var(--pill);color:#cbd5e1;">Cancel</button><button id="submitPinBtn" class="act-btn" style="background:var(--grn);color:#fff;">Complete</button></div>
     </div>
   </div>
-
-  <script src="app.js?v=7"></script>
-  <script src="owner_catalog.js?v=7"></script>
-  <script src="owner_setup.js?v=7"></script>
+  <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()">
+    <div class="card" style="max-width:380px;padding:18px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 id="imgModalTitle" style="font-size:16px;font-weight:700;">Item Photo</h3><button onclick="closePhotoModal()" class="btn-exit" style="padding:6px 10px;">✕</button></div>
+      <img id="imgModalPreview" src="" alt="Preview" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;border:1px solid var(--ibdr);margin-bottom:14px;background:var(--inp);" />
+      <button onclick="closePhotoModal()" class="btn-primary" style="height:42px;font-size:14px;">Close Preview</button>
+    </div>
+  </div>
+  <script src="app.js?v=8"></script>
+  <script src="owner_catalog.js?v=8"></script>
+  <script src="owner_setup.js?v=8"></script>
 </body>
 </html>
