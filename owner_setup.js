@@ -85,10 +85,7 @@ function renderSettingsTab() {
       <div style="flex:1;"><label class="fld-lbl">Closes</label><input id="bizCloseTime" type="time" value="${(biz.closing_time || "22:00").slice(0,5)}" /></div>
     </div>
     <button onclick="saveHours()" class="btn-primary">Save Operating Hours</button>
-  </div><div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:10px;">🎭 Industry Vocabulary Preset</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-    <button onclick="applyPreset('FOOD')" class="btn-sm" style="padding:11px;">🍽️ Restaurant / Hotel</button><button onclick="applyPreset('SALON')" class="btn-sm" style="padding:11px;">💇 Salon / Barber</button>
-    <button onclick="applyPreset('RETAIL')" class="btn-sm" style="padding:11px;">🛒 Retail / Gas / Shop</button><button onclick="applyPreset('WASH')" class="btn-sm" style="padding:11px;">🚗 Car Wash / Bay</button>
-  </div></div><div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">⚙️ Master Feature Toggles</h3>${toggles.map(([col, label]) => {
+  </div><div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">⚙️ Business Feature Toggles</h3>${toggles.map(([col, label]) => {
     const isOn = biz[col] !== false;
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1f293d;"><span style="font-size:13px;font-weight:600;">${label}</span><button onclick="toggleBizFlag('${col}', ${!isOn})" class="btn-sm" style="background:${isOn ? "#10b981" : "#182136"};color:#fff;border:none;">${isOn ? "ON" : "OFF"}</button></div>`;
   }).join("")}</div>`;
@@ -102,14 +99,3 @@ async function saveHours() {
 }
 
 async function toggleBizFlag(col, val) { await db.from("businesses").update({ [col]: val }).eq("business_id", biz.business_id); biz[col] = val; toast("Saved!"); buildTabs(); await renderSpotsTab(); renderSettingsTab(); }
-async function applyPreset(type) {
-  const presets = {
-    FOOD: { catalog_noun: "Menu", order_noun: "Orders", resource_noun: "Table", onsite_label: "Dine-In", prep_action_label: "Start Cooking", complete_onsite_label: "Served & Complete" },
-    SALON: { catalog_noun: "Services", order_noun: "Bookings", resource_noun: "Chair", onsite_label: "In-Shop", prep_action_label: "Start Service", complete_onsite_label: "Finish Session" },
-    RETAIL: { catalog_noun: "Products", order_noun: "Orders", resource_noun: "Counter", onsite_label: "In-Store", prep_action_label: "Pack Order", complete_onsite_label: "Handed Over" },
-    WASH: { catalog_noun: "Packages", order_noun: "Jobs", resource_noun: "Wash Bay", onsite_label: "On-Site", prep_action_label: "Start Wash", complete_onsite_label: "Wash Complete" }
-  };
-  const updatedLabels = { ...(biz.ui_labels || {}), ...presets[type] };
-  await db.from("businesses").update({ ui_labels: updatedLabels }).eq("business_id", biz.business_id);
-  biz.ui_labels = updatedLabels; toast("Preset applied!"); await loadAllData();
-}
