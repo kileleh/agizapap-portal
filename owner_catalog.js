@@ -44,7 +44,23 @@ async function renderCatalogTab() {
       <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
     </div>
 
-    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${list.length} items • ${existingCats.length} categories)</div>
+    <div class="order-card">
+      <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🗂️ Manage Categories (${existingCats.length})</h3>
+      <p style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Fix typos or remove an unneeded category (items move safely to General):</p>
+      ${existingCats.map(c => {
+        const count = list.filter(i => (i.category || "General") === c).length;
+        const safeCat = c.replace(/'/g, "\\'");
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;gap:8px;">
+          <span style="font-size:13px;font-weight:700;">📂 ${c} <span style="font-size:11px;color:#94a3b8;font-weight:400;">(${count} items)</span></span>
+          <div style="display:flex;gap:6px;">
+            <button onclick="renameCategory('${safeCat}')" class="btn-sm">✏️ Rename</button>
+            ${c !== "General" ? `<button onclick="deleteCategory('${safeCat}')" class="btn-exit">🗑️</button>` : ""}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+
+    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${list.length})</div>
     <div>${list.map(it => `
       <div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div style="flex:1;">
@@ -58,6 +74,7 @@ async function renderCatalogTab() {
             ${it.is_available !== false ? "✅ Active" : "⛔ Hidden"}
           </button>
           ${showImgs ? '<button onclick="toggleItemField(\'' + it.item_id + '\',\'show_image\',' + (it.show_image === false) + ')" class="btn-sm">' + (it.show_image !== false ? "🖼️ Pic ON" : "🚫 Pic OFF") + '</button>' : ''}
+          <button onclick="deleteCatalogItem('${it.item_id}')" class="btn-exit">🗑️ Delete</button>
         </div>
       </div>
     `).join("")}</div>
@@ -67,6 +84,39 @@ async function renderCatalogTab() {
 function toggleNewCatInput() {
   const sel = document.getElementById("newItemCatSelect").value;
   document.getElementById("newItemCatCustom").classList.toggle("hidden", sel !== "__NEW__");
+}
+
+async function renameCategory(oldName) {
+  const newName = prompt("Rename category '" + oldName + "' to:", oldName);
+  if (!newName || !newName.trim() || newName.trim() === oldName) return;
+  const { error } = await db
+    .from("catalog_items")
+    .update({ category: newName.trim() })
+    .eq("business_id", biz.business_id)
+    .eq("category", oldName);
+  if (error) return toast(error.message, true);
+  toast("Renamed to " + newName.trim());
+  await renderCatalogTab();
+}
+
+async function deleteCategory(catName) {
+  if (!confirm("Remove category '" + catName + "'? All items in it will be moved to 'General'.")) return;
+  const { error } = await db
+    .from("catalog_items")
+    .update({ category: "General" })
+    .eq("business_id", biz.business_id)
+    .eq("category", catName);
+  if (error) return toast(error.message, true);
+  toast("Category removed (items moved to General)");
+  await renderCatalogTab();
+}
+
+async function deleteCatalogItem(itemId) {
+  if (!confirm("Permanently delete this item?")) return;
+  const { error } = await db.from("catalog_items").delete().eq("item_id", itemId);
+  if (error) return toast(error.message, true);
+  toast("Item deleted");
+  await renderCatalogTab();
 }
 
 function compressImage(file, maxWidth = 800, quality = 0.75) {
