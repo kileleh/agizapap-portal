@@ -1,3 +1,5 @@
+let cachedSpots = [];
+
 async function renderSpotsTab() {
   const el = document.getElementById("tabSpots");
   const hasOnsite = biz.enable_onsite !== false;
@@ -7,12 +9,13 @@ async function renderSpotsTab() {
 
   if (hasOnsite) {
     const { data: spots } = await db.from("business_spots").select("*").eq("business_id", biz.business_id).order("spot_code");
+    cachedSpots = spots || [];
     html += `<div class="order-card">
       <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🏠 Manage ${resNoun}s</h3>
       <div style="display:flex;gap:8px;"><input id="spotCode" placeholder="Code (T05)" style="width:35%;" /><input id="spotLabel" placeholder="Label (${resNoun} 05)" style="flex:1;" /></div>
       <input id="spotZone" placeholder="Area / Section (e.g. Main Hall)" />
       <button onclick="addSpot()" class="btn-primary">Add ${resNoun}</button>
-      <div style="margin-top:12px;">${(spots || []).map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
+      <div style="margin-top:12px;">${cachedSpots.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
         <span><b>${s.spot_label}</b> <span style="color:#94a3b8;">(${s.spot_code})</span></span>
         <button data-l="${encodeURIComponent(s.spot_label)}" onclick="deleteSpot('${s.spot_id}', decodeURIComponent(this.dataset.l))" class="btn-exit">Remove</button>
       </div>`).join("")}</div>
@@ -37,8 +40,14 @@ async function renderSpotsTab() {
 async function addSpot() {
   const code = document.getElementById("spotCode").value.trim(), label = document.getElementById("spotLabel").value.trim(), zone = document.getElementById("spotZone").value.trim() || "Main Area";
   if (!code || !label) return toast("Enter code and label", true);
+  if (cachedSpots.some(s => (s.spot_code || "").trim().toLowerCase() === code.toLowerCase())) {
+    return toast("⚠️ Code '" + code + "' already exists!", true);
+  }
+  if (cachedSpots.some(s => (s.spot_label || "").trim().toLowerCase() === label.toLowerCase())) {
+    return toast("⚠️ '" + label + "' already exists!", true);
+  }
   const { error } = await db.from("business_spots").insert({ business_id: biz.business_id, spot_code: code, spot_label: label, area_zone: zone, is_active: true });
-  if (error) return toast(error.message, true);
+  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate table/spot blocked!" : error.message, true);
   toast("Added!"); await renderSpotsTab();
 }
 
@@ -52,6 +61,9 @@ async function addZone() {
   const name = document.getElementById("zoneName").value.trim(), fee = Number(document.getElementById("zoneFee").value) || 0;
   if (!name) return toast("Enter zone name", true);
   const zones = Array.isArray(biz.delivery_zones) ? [...biz.delivery_zones] : [];
+  if (zones.some(z => (z.name || "").trim().toLowerCase() === name.toLowerCase())) {
+    return toast("⚠️ Delivery zone '" + name + "' already exists!", true);
+  }
   zones.push({ id: "Z" + Date.now(), name: name, fee_kes: fee });
   await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id);
   biz.delivery_zones = zones; toast("Zone added!"); await renderSpotsTab();
