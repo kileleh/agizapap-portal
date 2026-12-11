@@ -1,4 +1,5 @@
 let catSubTab = "ADD";
+let cachedItems = [];
 
 async function renderOwner() {
   await renderCatalogTab();
@@ -15,7 +16,8 @@ async function renderCatalogTab() {
   const el = document.getElementById("tabCatalog");
   const catNoun = lbl("catalog_noun", "Catalog");
   const { data } = await db.from("catalog_items").select("*").eq("business_id", biz.business_id).order("created_at", { ascending: false });
-  const list = data || [];
+  cachedItems = data || [];
+  const list = cachedItems;
   const cats = Array.from(new Set(list.map(i => (i.category || "").trim()).filter(Boolean)));
   if (!cats.length) cats.push("General");
 
@@ -67,7 +69,18 @@ async function renderCatalogTab() {
 }
 
 function togNewCat() { document.getElementById("newItemCatCustom").classList.toggle("hidden", document.getElementById("newItemCatSelect").value !== "NEW_CAT"); }
-async function renCat(o) { const n = prompt("Rename category '" + o + "' to:", o); if (n && n.trim()) { await db.from("catalog_items").update({ category: n.trim() }).eq("business_id", biz.business_id).eq("category", o); toast("Renamed"); renderCatalogTab(); } }
+
+async function renCat(oldName) {
+  const n = prompt("Rename category '" + oldName + "' to:", oldName);
+  if (!n || !n.trim()) return;
+  const clean = n.trim();
+  if (clean.toLowerCase() === oldName.toLowerCase() && clean === oldName) return;
+  const dupCat = cachedItems.some(i => (i.category || "").trim().toLowerCase() === clean.toLowerCase() && (i.category || "").trim() !== oldName);
+  if (dupCat) return toast("⚠️ Category '" + clean + "' already exists!", true);
+  await db.from("catalog_items").update({ category: clean }).eq("business_id", biz.business_id).eq("category", oldName);
+  toast("Renamed to " + clean); renderCatalogTab();
+}
+
 async function delCat(c) { if (!window.confirm("⚠️ Delete category '" + c + "'?\nAll items inside it will be moved safely to 'General'.")) return; await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Category removed"); renderCatalogTab(); }
 async function delItem(id, name) { if (!window.confirm("⚠️ Permanently delete '" + name + "'? This cannot be undone.")) return; await db.from("catalog_items").delete().eq("item_id", id); toast("Item deleted"); renderCatalogTab(); }
 async function togItem(id, v) { await db.from("catalog_items").update({ is_available: v }).eq("item_id", id); renderCatalogTab(); }
@@ -75,10 +88,19 @@ async function togItem(id, v) { await db.from("catalog_items").update({ is_avail
 async function saveItem() {
   const name = document.getElementById("newItemName").value.trim();
   const sel = document.getElementById("newItemCatSelect").value;
-  const cat = sel === "NEW_CAT" ? (document.getElementById("newItemCatCustom").value.trim() || "General") : sel;
+  const customCat = document.getElementById("newItemCatCustom").value.trim();
+  const cat = sel === "NEW_CAT" ? (customCat || "General") : sel;
   const price = Number(document.getElementById("newItemPrice").value) || 0;
   const fileEl = document.getElementById("newItemFile");
+
   if (!name || price <= 0) return toast("Enter name and price", true);
+  if (cachedItems.some(i => (i.item_name || "").trim().toLowerCase() === name.toLowerCase())) {
+    return toast("⚠️ '" + name + "' already exists in your menu!", true);
+  }
+  if (sel === "NEW_CAT" && customCat && cachedItems.some(i => (i.category || "").trim().toLowerCase() === customCat.toLowerCase())) {
+    return toast("⚠️ Category '" + customCat + "' already exists! Pick it from the dropdown.", true);
+  }
+
   let url = null;
   if (fileEl.files && fileEl.files.item(0)) {
     const path = biz.business_id + "/" + Date.now() + ".jpg";
@@ -87,6 +109,6 @@ async function saveItem() {
     url = db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
   }
   const { error } = await db.from("catalog_items").insert({ business_id: biz.business_id, item_name: name, category: cat, price_kes: price, item_role: document.getElementById("newItemRole").value, image_url: url, show_image: Boolean(url), is_available: true });
-  if (error) return toast(error.message, true);
+  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate item name blocked!" : error.message, true);
   toast("Saved!"); catSubTab = "ITEMS"; renderCatalogTab();
 }
