@@ -1,6 +1,6 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co";
 const SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-let db = null, user = null, biz = null, orders = [], filter = "ACTIVE", pinTarget = null;
+let db = null, user = null, biz = {}, orders = [], filter = "ACTIVE", pinTarget = null;
 
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 
@@ -9,7 +9,7 @@ function toast(msg, err) {
   el.textContent = msg;
   el.style.background = err ? "#e11d48" : "#059669";
   el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 3000);
+  setTimeout(() => el.classList.add("hidden"), 3500);
 }
 
 function bootSupabase(cb) {
@@ -38,6 +38,7 @@ async function startApp() {
   document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("roleBadge").textContent = user.role;
   document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name;
+  buildTabs();
   await loadAllData();
   db.channel("live-orders").on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "business_id=eq." + user.business_id }, loadOrders).subscribe();
 }
@@ -46,7 +47,8 @@ function buildTabs() {
   const tabs = [{ id: "Orders", label: "📋 " + lbl("order_noun", "Orders") }];
   if (user.role === "OWNER") {
     tabs.push({ id: "Catalog", label: "🏷️ " + lbl("catalog_noun", "Catalog") });
-    const on = biz.enable_onsite !== false, del = biz.enable_delivery !== false;
+    const on = !biz || biz.enable_onsite !== false;
+    const del = !biz || biz.enable_delivery !== false;
     if (on || del) {
       const r = lbl("resource_noun", "Spot");
       tabs.push({ id: "Spots", label: "📍 " + (on && del ? r + "s & Zones" : on ? r + "s" : "Zones") });
@@ -68,14 +70,23 @@ function showTab(id) {
 
 async function loadAllData() {
   const res = await db.from("businesses").select("*").eq("business_id", user.business_id).single();
-  if (res.data) { biz = res.data; document.getElementById("bizTitle").textContent = biz.business_name; }
+  if (res.error) {
+    toast("Biz load error: " + res.error.message, true);
+    document.getElementById("bizTitle").textContent = "Workspace";
+  } else if (res.data) {
+    biz = res.data;
+    document.getElementById("bizTitle").textContent = biz.business_name;
+  }
   buildTabs();
   await loadOrders();
-  if (user.role === "OWNER" && typeof renderOwner === "function") await renderOwner();
+  if (user.role === "OWNER" && typeof renderOwner === "function") {
+    await renderOwner();
+  }
 }
 
 async function loadOrders() {
   const res = await db.from("orders").select("*").eq("business_id", user.business_id).order("created_at", { ascending: false }).limit(50);
+  if (res.error) return toast("Orders error: " + res.error.message, true);
   orders = res.data || [];
   renderOrders();
 }
@@ -100,7 +111,9 @@ function renderOrders() {
   document.getElementById("countBadge").textContent = list.length + " items";
   document.getElementById("ordersList").innerHTML = list.length ? list.map(o => {
     const s = (o.order_status || "PENDING").toUpperCase();
-    const items = Array.isArray(o.items_json) ? o.items_json : JSON.parse(o.items_json || "[]");
+    let items = [];
+    if (Array.isArray(o.items_json)) items = o.items_json;
+    else { try { items = JSON.parse(o.items_json || "[]"); } catch(e) { items = []; } }
     const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") : "🛍️ Pickup";
     let btns = "";
     if (s !== "DELIVERED" && s !== "COMPLETED") {
