@@ -17,11 +17,22 @@ async function renderCatalogTab() {
     .eq("business_id", biz.business_id)
     .order("created_at", { ascending: false });
 
+  const list = items || [];
+  const existingCats = [...new Set(list.map(i => (i.category || "").trim()).filter(Boolean))];
+  if (existingCats.length === 0) existingCats.push("General");
+
   el.innerHTML = `
     <div class="order-card">
       <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add New ${catNoun} Item</h3>
       <input id="newItemName" placeholder="Item / Service Name (e.g. Milk - A glass)" />
-      <input id="newItemCat" placeholder="Category / Section (e.g. Drinks, Main Dishes)" />
+
+      <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:5px;">📂 Category / Section:</label>
+      <select id="newItemCatSelect" onchange="toggleNewCatInput()">
+        ${existingCats.map(c => `<option value="${c}">${c}</option>`).join("")}
+        <option value="__NEW__">➕ Create New Category...</option>
+      </select>
+      <input id="newItemCatCustom" class="hidden" placeholder="Enter new category name (e.g. Beverages)" />
+
       <div style="display:flex;gap:8px;">
         <input id="newItemPrice" type="number" placeholder="Price (KES)" style="flex:1;" />
         <input id="newItemPack" type="number" placeholder="Pack Fee (0)" style="flex:1;" />
@@ -32,14 +43,15 @@ async function renderCatalogTab() {
       ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
       <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
     </div>
-    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${(items || []).length})</div>
-    <div>${(items || []).map(it => `
+
+    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${list.length} items • ${existingCats.length} categories)</div>
+    <div>${list.map(it => `
       <div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div style="flex:1;">
           <div style="font-weight:800;font-size:14px;">${it.item_name} <span style="font-size:10px;color:#34d399;">[${it.item_role || "MAIN"}]</span></div>
-          <div style="font-size:11px;color:#64748b;">Section: ${it.category || "General"}</div>
+          <div style="font-size:11px;color:#38bdf8;font-weight:600;">📂 ${it.category || "General"}</div>
           <div style="font-size:12px;color:#94a3b8;">KES ${it.price_kes}${it.packaging_fee_kes > 0 ? " (+KES " + it.packaging_fee_kes + " pack)" : ""}${showStock ? " • Stock: " + (it.stock_qty ?? 0) : ""}</div>
-          ${it.image_url ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#38bdf8;">🖼️ View Photo</a>' : ''}
+          ${it.image_url ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#34d399;">🖼️ View Photo</a>' : ''}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;">
           <button onclick="toggleItemField('${it.item_id}','is_available',${it.is_available === false})" class="btn-sm" style="background:${it.is_available !== false ? "#065f46" : "#7f1d1d"};color:#fff;">
@@ -50,6 +62,11 @@ async function renderCatalogTab() {
       </div>
     `).join("")}</div>
   `;
+}
+
+function toggleNewCatInput() {
+  const sel = document.getElementById("newItemCatSelect").value;
+  document.getElementById("newItemCatCustom").classList.toggle("hidden", sel !== "__NEW__");
 }
 
 function compressImage(file, maxWidth = 800, quality = 0.75) {
@@ -76,7 +93,9 @@ function compressImage(file, maxWidth = 800, quality = 0.75) {
 
 async function createCatalogItem() {
   const name = document.getElementById("newItemName").value.trim();
-  const category = document.getElementById("newItemCat").value.trim() || "General";
+  const selCat = document.getElementById("newItemCatSelect").value;
+  const customCat = document.getElementById("newItemCatCustom").value.trim();
+  const category = selCat === "__NEW__" ? (customCat || "General") : selCat;
   const price = Number(document.getElementById("newItemPrice").value) || 0;
   const pack = Number(document.getElementById("newItemPack").value) || 0;
   const desc = document.getElementById("newItemDesc").value.trim();
@@ -113,7 +132,7 @@ async function createCatalogItem() {
 
   btn.textContent = "Save";
   if (error) return toast(error.message, true);
-  toast("Item saved!");
+  toast("Saved under " + category + "!");
   await renderCatalogTab();
 }
 
