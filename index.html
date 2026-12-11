@@ -5,32 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgizaPap Portal</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #020617; color: #f1f5f9; min-height: 100vh; }
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-input: #0e1422;
+      --bg-pill: #182136;
+      --border-subtle: #1f293d;
+      --border-input: #28354d;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --accent-green-soft: rgba(16, 185, 129, 0.14);
+      --danger-soft: rgba(239, 68, 68, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-primary); min-height: 100vh; }
     .hidden { display: none !important; }
-    #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99; padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #fff; background: #059669; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 99; padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #fff; background: var(--accent-green-hover); box-shadow: 0 12px 28px rgba(0,0,0,0.55); }
     #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .card { width: 100%; max-width: 380px; background: #0f172a; border: 1px solid #1e293b; border-radius: 24px; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    .card { width: 100%; max-width: 390px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
     .card h1 { font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 4px; }
-    .card p.sub { font-size: 12px; color: #94a3b8; margin-bottom: 20px; }
-    input, select { width: 100%; background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 13px 15px; color: #fff; font-size: 15px; margin-bottom: 14px; outline: none; }
-    input:focus { border-color: #10b981; }
-    .btn-primary { width: 100%; background: #10b981; color: #020617; font-weight: 800; font-size: 15px; padding: 14px; border: none; border-radius: 12px; cursor: pointer; }
-    .btn-primary:active { opacity: 0.9; }
-    .hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid #1e293b; font-size: 11px; color: #64748b; line-height: 1.6; }
-    header { position: sticky; top: 0; z-index: 30; background: #0f172a; border-bottom: 1px solid #1e293b; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(16,185,129,0.18); color: #34d399; margin-left: 6px; }
-    .btn-sm { background: #1e293b; color: #e2e8f0; border: none; padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-exit { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    nav { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px; border-bottom: 1px solid #0f172a; background: #020617; }
-    .tab-btn { padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid #1e293b; background: #0f172a; color: #cbd5e1; white-space: nowrap; cursor: pointer; }
-    .tab-btn.active { background: #10b981; color: #020617; border-color: #10b981; }
-    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card p.sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+    label.fld-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    input, select { width: 100%; height: 46px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 12px; padding: 0 14px; color: var(--text-primary); font-size: 14px; margin-bottom: 14px; outline: none; }
+    input::placeholder { color: var(--text-muted); }
+    input:focus, select:focus { border-color: var(--accent-green); }
+    .price-wrap { display: flex; align-items: center; height: 46px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border-input); overflow: hidden; margin-bottom: 14px; }
+    .price-wrap:focus-within { border-color: var(--accent-green); }
+    .price-prefix { padding: 0 14px; height: 100%; display: inline-flex; align-items: center; background: var(--bg-pill); color: var(--text-secondary); font-size: 13px; font-weight: 700; border-right: 1px solid var(--border-input); }
+    .price-wrap input { border: none; height: 100%; margin-bottom: 0; border-radius: 0; }
+    .upload-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 12px; background: var(--bg-input); border: 1.5px dashed var(--border-input); cursor: pointer; margin-bottom: 16px; }
+    .upload-box:hover { border-color: var(--accent-green); }
+    .btn-primary { width: 100%; height: 48px; background: var(--accent-green); color: #ffffff; font-weight: 700; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; }
+    .btn-primary:hover { background: var(--accent-green-hover); }
+    .hint { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+    header { position: sticky; top: 0; z-index: 30; background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--accent-green-soft); border: 1px solid rgba(16,185,129,0.35); color: var(--accent-green); margin-left: 8px; letter-spacing: 0.04em; }
+    .btn-sm { background: var(--bg-pill); color: var(--text-primary); border: 1px solid var(--border-input); padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-exit { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-main); }
+    .tab-btn { padding: 9px 6px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid transparent; background: transparent; color: var(--text-secondary); text-align: center; cursor: pointer; }
+    .tab-btn.active { background: var(--accent-green); color: #ffffff; }
+    .sub-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--bg-card); padding: 5px; border-radius: 12px; border: 1px solid var(--border-subtle); margin-bottom: 16px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
     .filter-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .order-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 18px; padding: 16px; margin-bottom: 12px; }
-    .items-box { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 13px; line-height: 1.6; }
+    .order-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px 16px; margin-bottom: 14px; }
+    .items-box { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 13px; line-height: 1.6; }
     .action-row { display: flex; gap: 8px; margin-top: 10px; }
-    .act-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .act-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; }
     #pinModal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 20px; }
     @media (min-width: 820px) {
       .container { max-width: 1040px; padding: 24px; }
@@ -46,14 +70,16 @@
     <div class="card">
       <h1>⚡ AgizaPap Portal</h1>
       <p class="sub">Universal Merchant, Staff & Rider Hub</p>
-      <input id="loginPhone" type="tel" placeholder="Phone (e.g. 0700000001)" />
-      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="Staff PIN" style="letter-spacing: 4px;" />
+      <label class="fld-lbl">Phone Number</label>
+      <input id="loginPhone" type="tel" placeholder="e.g. 0700000001" />
+      <label class="fld-lbl">Staff PIN</label>
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing: 4px;" />
       <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
       <div class="hint">
         <strong style="color:#cbd5e1;">Seeded Test Logins:</strong><br/>
-        • Owner: 0700000001 | PIN: <span style="color:#34d399;">1234</span><br/>
-        • Staff: 0700000002 | PIN: <span style="color:#34d399;">2222</span><br/>
-        • Rider: 0700000003 | PIN: <span style="color:#34d399;">3333</span>
+        • Owner: 0700000001 | PIN: <span style="color:#10b981;">1234</span><br/>
+        • Staff: 0700000002 | PIN: <span style="color:#10b981;">2222</span><br/>
+        • Rider: 0700000003 | PIN: <span style="color:#10b981;">3333</span>
       </div>
     </div>
   </div>
@@ -62,10 +88,10 @@
     <header>
       <div>
         <div style="display:flex;align-items:center;">
-          <h2 id="bizTitle" style="font-size:16px;font-weight:800;color:#fff;">Loading...</h2>
+          <h2 id="bizTitle" style="font-size:18px;font-weight:700;color:#fff;">Loading...</h2>
           <span id="roleBadge" class="badge">ROLE</span>
         </div>
-        <p id="staffSubtitle" style="font-size:12px;color:#94a3b8;margin-top:2px;"></p>
+        <p id="staffSubtitle" style="font-size:13px;color:#94a3b8;margin-top:3px;"></p>
       </div>
       <div style="display:flex;gap:8px;">
         <button id="refreshBtn" class="btn-sm">🔄</button>
@@ -94,18 +120,18 @@
 
   <div id="pinModal" class="hidden">
     <div class="card" style="max-width:320px;">
-      <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">🔐 Verify Handover PIN</h3>
+      <h3 style="font-size:17px;font-weight:700;margin-bottom:6px;">🔐 Verify Handover PIN</h3>
       <p id="pinModalSub" style="font-size:12px;color:#94a3b8;margin-bottom:14px;"></p>
-      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-family:monospace;text-transform:uppercase;color:#34d399;" />
+      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-family:monospace;text-transform:uppercase;color:#10b981;" />
       <div style="display:flex;gap:8px;">
-        <button id="cancelPinBtn" class="act-btn" style="background:#1e293b;color:#cbd5e1;">Cancel</button>
-        <button id="submitPinBtn" class="act-btn" style="background:#10b981;color:#020617;">Complete</button>
+        <button id="cancelPinBtn" class="act-btn" style="background:#182136;color:#cbd5e1;">Cancel</button>
+        <button id="submitPinBtn" class="act-btn" style="background:#10b981;color:#fff;">Complete</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js?v=4"></script>
-  <script src="owner_catalog.js?v=4"></script>
-  <script src="owner_setup.js?v=4"></script>
+  <script src="app.js?v=7"></script>
+  <script src="owner_catalog.js?v=7"></script>
+  <script src="owner_setup.js?v=7"></script>
 </body>
 </html>
