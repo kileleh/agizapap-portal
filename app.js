@@ -1,7 +1,6 @@
-const db = window.supabase.createClient(
-  "https://supabase.co",
-  "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW"
-);
+const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co";
+const SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
+const db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
 let user = null, biz = null, orders = [], filter = "ACTIVE", pinTarget = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
@@ -9,7 +8,7 @@ const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 function toast(msg, err) {
   const el = document.getElementById("toast");
   el.textContent = msg;
-  el.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-bold " + (err ? "bg-rose-600" : "bg-emerald-600");
+  el.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-bold " + (err ? "bg-rose-600 text-white" : "bg-emerald-600 text-white");
   el.classList.remove("hidden");
   setTimeout(() => el.classList.add("hidden"), 3000);
 }
@@ -17,6 +16,7 @@ function toast(msg, err) {
 async function handleLogin() {
   const phone = document.getElementById("loginPhone").value.trim();
   const pin = document.getElementById("loginPin").value.trim();
+  if (!phone || !pin) return toast("Enter phone and PIN", true);
   const { data, error } = await db.from("staff_users").select("*").eq("phone", phone).eq("is_active", true);
   if (error) return toast(error.message, true);
   const match = (data || []).find(u => u.staff_pin === pin || u.pin_code === pin);
@@ -94,7 +94,8 @@ function renderOrders() {
   document.getElementById("ordersList").innerHTML = list.length ? list.map(o => {
     const s = (o.order_status || "PENDING").toUpperCase();
     const items = Array.isArray(o.items_json) ? o.items_json : JSON.parse(o.items_json || "[]");
-    const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") : "🛍️ Pickup";
+    const mapUrl = (o.customer_lat && o.customer_lng) ? ` <a href="${"https://google.com" + o.customer_lat + "," + o.customer_lng}" target="_blank" class="underline text-sky-400">Map</a>` : "";
+    const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") + mapUrl : "🛍️ Pickup";
     let btns = "";
     if (s !== "DELIVERED" && s !== "COMPLETED") {
       if (user.role !== "RIDER") {
@@ -125,4 +126,3 @@ document.getElementById("submitPinBtn").onclick = submitPin;
 
 const saved = localStorage.getItem("agizapap_user");
 if (saved) { user = JSON.parse(saved); startApp(); }
-
