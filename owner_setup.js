@@ -7,132 +7,81 @@ async function renderSpotsTab() {
 
   if (hasOnsite) {
     const { data: spots } = await db.from("business_spots").select("*").eq("business_id", biz.business_id).order("spot_code");
-    html += `
-      <div class="order-card">
-        <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🏠 Manage ${resNoun}s</h3>
-        <div style="display:flex;gap:8px;">
-          <input id="spotCode" placeholder="Code (T05)" style="width:35%;" />
-          <input id="spotLabel" placeholder="Label (${resNoun} 05)" style="flex:1;" />
-        </div>
-        <input id="spotZone" placeholder="Area / Section (e.g. Main Hall)" />
-        <button onclick="addSpot()" class="btn-primary">Add ${resNoun}</button>
-        <div style="margin-top:12px;">${(spots || []).map(s => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
-            <span><b>${s.spot_label}</b> <span style="color:#94a3b8;">(${s.spot_code} • ${s.area_zone || "Main"})</span></span>
-            <button onclick="deleteSpot('${s.spot_id}')" class="btn-exit">Remove</button>
-          </div>
-        `).join("")}</div>
-      </div>
-    `;
+    html += `<div class="order-card">
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🏠 Manage ${resNoun}s</h3>
+      <div style="display:flex;gap:8px;"><input id="spotCode" placeholder="Code (T05)" style="width:35%;" /><input id="spotLabel" placeholder="Label (${resNoun} 05)" style="flex:1;" /></div>
+      <input id="spotZone" placeholder="Area / Section (e.g. Main Hall)" />
+      <button onclick="addSpot()" class="btn-primary">Add ${resNoun}</button>
+      <div style="margin-top:12px;">${(spots || []).map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
+        <span><b>${s.spot_label}</b> <span style="color:#94a3b8;">(${s.spot_code})</span></span>
+        <button data-l="${encodeURIComponent(s.spot_label)}" onclick="deleteSpot('${s.spot_id}', decodeURIComponent(this.dataset.l))" class="btn-exit">Remove</button>
+      </div>`).join("")}</div>
+    </div>`;
   }
 
   if (hasDelivery) {
     const zones = Array.isArray(biz.delivery_zones) ? biz.delivery_zones : [];
-    html += `
-      <div class="order-card">
-        <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🛵 Delivery Zones</h3>
-        <div style="display:flex;gap:8px;">
-          <input id="zoneName" placeholder="Zone Name (e.g. Town)" style="flex:1;" />
-          <input id="zoneFee" type="number" placeholder="KES" style="width:32%;" />
-        </div>
-        <button onclick="addZone()" class="btn-primary">Add Delivery Zone</button>
-        <div style="margin-top:12px;">${zones.map((z, idx) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
-            <span><b>${z.name}</b> — <span style="color:#34d399;">KES ${z.fee_kes}</span></span>
-            <button onclick="removeZone(${idx})" class="btn-exit">Remove</button>
-          </div>
-        `).join("")}</div>
-      </div>
-    `;
+    html += `<div class="order-card">
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🛵 Delivery Zones</h3>
+      <div style="display:flex;gap:8px;"><input id="zoneName" placeholder="Zone Name (e.g. Town)" style="flex:1;" /><input id="zoneFee" type="number" placeholder="KES" style="width:32%;" /></div>
+      <button onclick="addZone()" class="btn-primary">Add Delivery Zone</button>
+      <div style="margin-top:12px;">${zones.map((z, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
+        <span><b>${z.name}</b> — <span style="color:#34d399;">KES ${z.fee_kes}</span></span>
+        <button data-z="${encodeURIComponent(z.name)}" onclick="removeZone(${idx}, decodeURIComponent(this.dataset.z))" class="btn-exit">Remove</button>
+      </div>`).join("")}</div>
+    </div>`;
   }
-
   el.innerHTML = html;
 }
 
 async function addSpot() {
-  const code = document.getElementById("spotCode").value.trim();
-  const label = document.getElementById("spotLabel").value.trim();
-  const zone = document.getElementById("spotZone").value.trim() || "Main Area";
+  const code = document.getElementById("spotCode").value.trim(), label = document.getElementById("spotLabel").value.trim(), zone = document.getElementById("spotZone").value.trim() || "Main Area";
   if (!code || !label) return toast("Enter code and label", true);
   const { error } = await db.from("business_spots").insert({ business_id: biz.business_id, spot_code: code, spot_label: label, area_zone: zone, is_active: true });
   if (error) return toast(error.message, true);
-  toast("Added!");
-  await renderSpotsTab();
+  toast("Added!"); await renderSpotsTab();
 }
 
-async function deleteSpot(id) {
+async function deleteSpot(id, label) {
+  if (!window.confirm("⚠️ Remove '" + label + "'? Customers will no longer see it on WhatsApp.")) return;
   await db.from("business_spots").delete().eq("spot_id", id);
-  toast("Removed");
-  await renderSpotsTab();
+  toast("Removed"); await renderSpotsTab();
 }
 
 async function addZone() {
-  const name = document.getElementById("zoneName").value.trim();
-  const fee = Number(document.getElementById("zoneFee").value) || 0;
+  const name = document.getElementById("zoneName").value.trim(), fee = Number(document.getElementById("zoneFee").value) || 0;
   if (!name) return toast("Enter zone name", true);
   const zones = Array.isArray(biz.delivery_zones) ? [...biz.delivery_zones] : [];
   zones.push({ id: "Z" + Date.now(), name: name, fee_kes: fee });
   await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id);
-  biz.delivery_zones = zones;
-  toast("Zone added!");
-  await renderSpotsTab();
+  biz.delivery_zones = zones; toast("Zone added!"); await renderSpotsTab();
 }
 
-async function removeZone(idx) {
+async function removeZone(idx, name) {
+  if (!window.confirm("⚠️ Remove delivery zone '" + name + "'?")) return;
   const zones = (Array.isArray(biz.delivery_zones) ? [...biz.delivery_zones] : []).filter((_, i) => i !== idx);
   await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id);
-  biz.delivery_zones = zones;
-  toast("Zone removed");
-  await renderSpotsTab();
+  biz.delivery_zones = zones; toast("Zone removed"); await renderSpotsTab();
 }
 
 function renderSettingsTab() {
   const el = document.getElementById("tabSettings");
   const toggles = [
-    ["is_open_now", "🟢 Shop Open Now (Panic Switch)"],
-    ["dinein_pay_first", "💳 Pay First Before Preparing (On-Site)"],
-    ["enable_onsite", "🏠 Enable On-Site / Table Ordering"],
-    ["enable_pickup", "🛍️ Enable Pickup / Takeaway"],
-    ["enable_delivery", "🛵 Enable Delivery Mode"],
-    ["enable_item_pairing", "🍟 Enable Add-On / Item Pairing"],
-    ["enable_item_images", "🖼️ Enable Catalog Photos"],
-    ["track_inventory_qty", "📦 Track Live Stock Quantities"]
+    ["is_open_now", "🟢 Shop Open Now (Panic Switch)"], ["dinein_pay_first", "💳 Pay First Before Preparing (On-Site)"],
+    ["enable_onsite", "🏠 Enable On-Site / Table Ordering"], ["enable_pickup", "🛍️ Enable Pickup / Takeaway"],
+    ["enable_delivery", "🛵 Enable Delivery Mode"], ["enable_item_pairing", "🍟 Enable Add-On / Item Pairing"],
+    ["enable_item_images", "🖼️ Enable Catalog Photos"], ["track_inventory_qty", "📦 Track Live Stock Quantities"]
   ];
-
-  el.innerHTML = `
-    <div class="order-card">
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">🎭 Industry Vocabulary Preset</h3>
-      <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">1-tap renames WhatsApp & Portal screens:</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button onclick="applyPreset('FOOD')" class="btn-sm" style="padding:11px;">🍽️ Restaurant / Hotel</button>
-        <button onclick="applyPreset('SALON')" class="btn-sm" style="padding:11px;">💇 Salon / Barber</button>
-        <button onclick="applyPreset('RETAIL')" class="btn-sm" style="padding:11px;">🛒 Retail / Gas / Shop</button>
-        <button onclick="applyPreset('WASH')" class="btn-sm" style="padding:11px;">🚗 Car Wash / Bay</button>
-      </div>
-    </div>
-    <div class="order-card">
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">⚙️ Master Feature Toggles</h3>
-      ${toggles.map(([col, label]) => {
-        const isOn = biz[col] !== false;
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1e293b;">
-          <span style="font-size:13px;font-weight:600;">${label}</span>
-          <button onclick="toggleBizFlag('${col}', ${!isOn})" class="btn-sm" style="background:${isOn ? "#10b981" : "#334155"};color:${isOn ? "#020617" : "#cbd5e1"};">${isOn ? "ON" : "OFF"}</button>
-        </div>`;
-      }).join("")}
-    </div>
-  `;
+  el.innerHTML = `<div class="order-card"><h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">🎭 Industry Vocabulary Preset</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <button onclick="applyPreset('FOOD')" class="btn-sm" style="padding:11px;">🍽️ Restaurant / Hotel</button><button onclick="applyPreset('SALON')" class="btn-sm" style="padding:11px;">💇 Salon / Barber</button>
+    <button onclick="applyPreset('RETAIL')" class="btn-sm" style="padding:11px;">🛒 Retail / Gas / Shop</button><button onclick="applyPreset('WASH')" class="btn-sm" style="padding:11px;">🚗 Car Wash / Bay</button>
+  </div></div><div class="order-card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">⚙️ Master Feature Toggles</h3>${toggles.map(([col, label]) => {
+    const isOn = biz[col] !== false;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1e293b;"><span style="font-size:13px;font-weight:600;">${label}</span><button onclick="toggleBizFlag('${col}', ${!isOn})" class="btn-sm" style="background:${isOn ? "#10b981" : "#334155"};color:${isOn ? "#020617" : "#cbd5e1"};">${isOn ? "ON" : "OFF"}</button></div>`;
+  }).join("")}</div>`;
 }
 
-async function toggleBizFlag(col, val) {
-  const { error } = await db.from("businesses").update({ [col]: val }).eq("business_id", biz.business_id);
-  if (error) return toast(error.message, true);
-  biz[col] = val;
-  toast("Setting saved!");
-  buildTabs();
-  await renderSpotsTab();
-  renderSettingsTab();
-}
-
+async function toggleBizFlag(col, val) { await db.from("businesses").update({ [col]: val }).eq("business_id", biz.business_id); biz[col] = val; toast("Saved!"); buildTabs(); await renderSpotsTab(); renderSettingsTab(); }
 async function applyPreset(type) {
   const presets = {
     FOOD: { catalog_noun: "Menu", order_noun: "Orders", resource_noun: "Table", onsite_label: "Dine-In", prep_action_label: "Start Cooking", complete_onsite_label: "Served & Complete" },
@@ -141,9 +90,6 @@ async function applyPreset(type) {
     WASH: { catalog_noun: "Packages", order_noun: "Jobs", resource_noun: "Wash Bay", onsite_label: "On-Site", prep_action_label: "Start Wash", complete_onsite_label: "Wash Complete" }
   };
   const updatedLabels = { ...(biz.ui_labels || {}), ...presets[type] };
-  const { error } = await db.from("businesses").update({ ui_labels: updatedLabels }).eq("business_id", biz.business_id);
-  if (error) return toast(error.message, true);
-  biz.ui_labels = updatedLabels;
-  toast("Industry preset applied!");
-  await loadAllData();
+  await db.from("businesses").update({ ui_labels: updatedLabels }).eq("business_id", biz.business_id);
+  biz.ui_labels = updatedLabels; toast("Preset applied!"); await loadAllData();
 }
