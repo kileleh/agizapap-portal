@@ -1,0 +1,99 @@
+async function renderOwner() {
+  await renderCatalogTab();
+  await renderSpotsTab();
+  if (typeof renderSettingsTab === "function") renderSettingsTab();
+}
+
+async function renderCatalogTab() {
+  const el = document.getElementById("tabCatalog");
+  const catNoun = lbl("catalog_noun", "Catalog");
+  const showPairing = biz.enable_item_pairing !== false;
+  const showStock = biz.track_inventory_qty === true;
+  const showImgs = biz.enable_item_images !== false;
+
+  const { data: items } = await db
+    .from("catalog_items")
+    .select("*")
+    .eq("business_id", biz.business_id)
+    .order("created_at", { ascending: false });
+
+  el.innerHTML = `
+    <div class="order-card">
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add New ${catNoun} Item</h3>
+      <input id="newItemName" placeholder="Item / Service Name" />
+      <div style="display:flex;gap:8px;">
+        <input id="newItemPrice" type="number" placeholder="Price (KES)" style="flex:1;" />
+        <input id="newItemPack" type="number" placeholder="Pack Fee (0)" style="flex:1;" />
+      </div>
+      <input id="newItemDesc" placeholder="Short description (optional)" />
+      ${showPairing ? '<select id="newItemRole"><option value="MAIN">Main Item / Service</option><option value="ADDON">Add-On / Accompaniment</option></select>' : ''}
+      ${showStock ? '<input id="newItemStock" type="number" placeholder="Available Stock Qty" />' : ''}
+      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (catalog-images):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
+      <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${(items || []).length})</div>
+    <div>${(items || []).map(it => `
+      <div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div style="flex:1;">
+          <div style="font-weight:800;font-size:14px;">${it.item_name} <span style="font-size:10px;color:#34d399;">[${it.item_role || "MAIN"}]</span></div>
+          <div style="font-size:12px;color:#94a3b8;">KES ${it.price_kes}${it.packaging_fee_kes > 0 ? " (+KES " + it.packaging_fee_kes + " pack)" : ""}${showStock ? " • Stock: " + (it.stock_qty ?? 0) : ""}</div>
+          ${it.image_url ? '<a href="' + it.image_url + '" target="_blank" style="font-size:11px;color:#38bdf8;">🖼️ View Photo</a>' : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button onclick="toggleItemField('${it.item_id}','is_available',${it.is_available === false})" class="btn-sm" style="background:${it.is_available !== false ? "#065f46" : "#7f1d1d"};color:#fff;">
+            ${it.is_available !== false ? "✅ Active" : "⛔ Hidden"}
+          </button>
+          ${showImgs ? '<button onclick="toggleItemField(\'' + it.item_id + '\',\'show_image\',' + (it.show_image === false) + ')" class="btn-sm">' + (it.show_image !== false ? "🖼️ Pic ON" : "🚫 Pic OFF") + '</button>' : ''}
+        </div>
+      </div>
+    `).join("")}</div>
+  `;
+}
+
+async function createCatalogItem() {
+  const name = document.getElementById("newItemName").value.trim();
+  const price = Number(document.getElementById("newItemPrice").value) || 0;
+  const pack = Number(document.getElementById("newItemPack").value) || 0;
+  const desc = document.getElementById("newItemDesc").value.trim();
+  const roleEl = document.getElementById("newItemRole");
+  const stockEl = document.getElementById("newItemStock");
+  const fileEl = document.getElementById("newItemFile");
+
+  if (!name || price <= 0) return toast("Enter item name and price", true);
+  const btn = document.getElementById("saveItemBtn");
+  btn.textContent = "Saving...";
+
+  let imageUrl = null;
+  if (fileEl && fileEl.files && fileEl.files[0]) {
+    const file = fileEl.files[0];
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = biz.business_id + "/" + Date.now() + "." + ext;
+    const up = await db.storage.from("catalog-images").upload(path, file, { upsert: true });
+    if (up.error) { btn.textContent = "Save"; return toast("Upload error: " + up.error.message, true); }
+    imageUrl = db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
+  }
+
+  const { error } = await db.from("catalog_items").insert({
+    business_id: biz.business_id,
+    item_name: name,
+    price_kes: price,
+    packaging_fee_kes: pack,
+    description: desc || null,
+    item_role: roleEl ? roleEl.value : "MAIN",
+    stock_qty: stockEl ? (Number(stockEl.value) || 0) : 100,
+    image_url: imageUrl,
+    show_image: Boolean(imageUrl),
+    is_available: true
+  });
+
+  btn.textContent = "Save";
+  if (error) return toast(error.message, true);
+  toast("Item added!");
+  await renderCatalogTab();
+}
+
+async function toggleItemField(id, field, val) {
+  await db.from("catalog_items").update({ [field]: val }).eq("item_id", id);
+  toast("Updated!");
+  await renderCatalogTab();
+}
