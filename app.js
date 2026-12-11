@@ -1,7 +1,6 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co";
 const SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
 let db = null, user = null, biz = {}, orders = [], filter = "ACTIVE", pinTarget = null;
-
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 
 function toast(msg, err) {
@@ -9,7 +8,7 @@ function toast(msg, err) {
   el.textContent = msg;
   el.style.background = err ? "#e11d48" : "#059669";
   el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 3500);
+  setTimeout(() => el.classList.add("hidden"), 3200);
 }
 
 function bootSupabase(cb) {
@@ -40,24 +39,17 @@ async function startApp() {
   document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name;
   buildTabs();
   await loadAllData();
-  db.channel("live-orders").on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "business_id=eq." + user.business_id }, loadOrders).subscribe();
 }
 
 function buildTabs() {
   const tabs = [{ id: "Orders", label: "📋 " + lbl("order_noun", "Orders") }];
   if (user.role === "OWNER") {
     tabs.push({ id: "Catalog", label: "🏷️ " + lbl("catalog_noun", "Catalog") });
-    const on = !biz || biz.enable_onsite !== false;
-    const del = !biz || biz.enable_delivery !== false;
-    if (on || del) {
-      const r = lbl("resource_noun", "Spot");
-      tabs.push({ id: "Spots", label: "📍 " + (on && del ? r + "s & Zones" : on ? r + "s" : "Zones") });
-    }
+    const on = !biz || biz.enable_onsite !== false, del = !biz || biz.enable_delivery !== false;
+    if (on || del) { const r = lbl("resource_noun", "Spot"); tabs.push({ id: "Spots", label: "📍 " + (on && del ? r + "s & Zones" : on ? r + "s" : "Zones") }); }
     tabs.push({ id: "Settings", label: "⚙️ Setup" });
   }
-  document.getElementById("navTabs").innerHTML = tabs.map((t, i) =>
-    `<button onclick="showTab('${t.id}')" id="btn${t.id}" class="tab-btn ${i === 0 ? "active" : ""}">${t.label}</button>`
-  ).join("");
+  document.getElementById("navTabs").innerHTML = tabs.map((t, i) => `<button onclick="showTab('${t.id}')" id="btn${t.id}" class="tab-btn ${i === 0 ? "active" : ""}">${t.label}</button>`).join("");
 }
 
 function showTab(id) {
@@ -70,32 +62,25 @@ function showTab(id) {
 
 async function loadAllData() {
   const res = await db.from("businesses").select("*").eq("business_id", user.business_id).single();
-  if (res.error) {
-    toast("Biz load error: " + res.error.message, true);
-    document.getElementById("bizTitle").textContent = "Workspace";
-  } else if (res.data) {
-    biz = res.data;
-    document.getElementById("bizTitle").textContent = biz.business_name;
-  }
+  if (res.data) { biz = res.data; document.getElementById("bizTitle").textContent = biz.business_name; }
   buildTabs();
   await loadOrders();
-  if (user.role === "OWNER" && typeof renderOwner === "function") {
-    await renderOwner();
+  if (user.role === "OWNER") {
+    await renderCatalogTab();
+    if (typeof renderSpotsTab === "function") await renderSpotsTab();
+    if (typeof renderSettingsTab === "function") renderSettingsTab();
   }
 }
 
 async function loadOrders() {
   const res = await db.from("orders").select("*").eq("business_id", user.business_id).order("created_at", { ascending: false }).limit(50);
-  if (res.error) return toast("Orders error: " + res.error.message, true);
   orders = res.data || [];
   renderOrders();
 }
 
 function setFilter(f) {
   filter = f;
-  ["ACTIVE", "UNPAID", "DELIVERED"].forEach(k => {
-    document.getElementById("flt" + k).className = "tab-btn" + (k === f ? " active" : "");
-  });
+  ["ACTIVE", "UNPAID", "DELIVERED"].forEach(k => { document.getElementById("flt" + k).className = "tab-btn" + (k === f ? " active" : ""); });
   renderOrders();
 }
 
@@ -111,9 +96,7 @@ function renderOrders() {
   document.getElementById("countBadge").textContent = list.length + " items";
   document.getElementById("ordersList").innerHTML = list.length ? list.map(o => {
     const s = (o.order_status || "PENDING").toUpperCase();
-    let items = [];
-    if (Array.isArray(o.items_json)) items = o.items_json;
-    else { try { items = JSON.parse(o.items_json || "[]"); } catch(e) { items = []; } }
+    const items = Array.isArray(o.items_json) ? o.items_json : JSON.parse(o.items_json || "[]");
     const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") : "🛍️ Pickup";
     let btns = "";
     if (s !== "DELIVERED" && s !== "COMPLETED") {
@@ -125,12 +108,12 @@ function renderOrders() {
       }
       if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += `<button onclick="openPin('${o.order_id}','${o.order_number}','${o.delivery_pin || ""}')" class="act-btn" style="background:#6366f1;color:#fff;">🔐 Verify PIN</button>`;
     }
-    return `<div class="order-card"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:800;font-size:16px;">#${o.order_number} <span style="font-size:11px;color:#94a3b8;">(${s})</span></span><span style="font-weight:800;color:#34d399;font-size:14px;">KES ${o.total_kes}</span></div><div style="font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;margin-top:6px;"><span>${where}</span><a href="tel:+${o.customer_phone}" style="color:#cbd5e1;">+${o.customer_phone}</a></div><div class="items-box">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="action-row">${btns}</div>` : ""}</div>`;
-  }).join("") : `<div style="text-align:center;padding:40px 10px;color:#64748b;font-size:14px;">No records found</div>`;
+    return `<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#${o.order_number} <small>(${s})</small></span><span style="color:#34d399;font-weight:800;">KES ${o.total_kes}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${where} • +${o.customer_phone}</div><div class="items-box">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="action-row">${btns}</div>` : ""}</div>`;
+  }).join("") : `<div style="text-align:center;padding:40px;color:#64748b;">No records found</div>`;
 }
 
 async function setStatus(id, st) { await db.from("orders").update({ order_status: st }).eq("order_id", id); toast("Updated to " + st); loadOrders(); }
-function openPin(id, num, pin) { pinTarget = { id, pin: pin.trim().toUpperCase() }; document.getElementById("pinModalSub").textContent = "Enter PIN for Order #" + num; document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden"); }
+function openPin(id, num, pin) { pinTarget = { id, pin: pin.trim().toUpperCase() }; document.getElementById("pinModalSub").textContent = "PIN for #" + num; document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden"); }
 function closePin() { document.getElementById("pinModal").classList.add("hidden"); }
 async function submitPin() { const val = document.getElementById("pinInput").value.trim().toUpperCase(); if (pinTarget.pin && val !== pinTarget.pin) return toast("Incorrect PIN", true); await setStatus(pinTarget.id, "DELIVERED"); closePin(); }
 
