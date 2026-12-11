@@ -1,16 +1,23 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co";
 const SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-const db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+let db = null, user = null, biz = null, orders = [], filter = "ACTIVE", pinTarget = null;
 
-let user = null, biz = null, orders = [], filter = "ACTIVE", pinTarget = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 
 function toast(msg, err) {
   const el = document.getElementById("toast");
   el.textContent = msg;
-  el.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-bold " + (err ? "bg-rose-600 text-white" : "bg-emerald-600 text-white");
+  el.style.background = err ? "#e11d48" : "#059669";
   el.classList.remove("hidden");
   setTimeout(() => el.classList.add("hidden"), 3000);
+}
+
+function bootSupabase(cb) {
+  if (window.supabase) { db = window.supabase.createClient(SUPA_URL, SUPA_KEY); return cb(); }
+  const s = document.createElement("script");
+  s.src = "https://" + "cdn.jsdelivr.net" + "/npm/@supabase/supabase-js@2";
+  s.onload = () => { db = window.supabase.createClient(SUPA_URL, SUPA_KEY); cb(); };
+  document.head.appendChild(s);
 }
 
 async function handleLogin() {
@@ -47,7 +54,7 @@ function buildTabs() {
     tabs.push({ id: "Settings", label: "⚙️ Setup" });
   }
   document.getElementById("navTabs").innerHTML = tabs.map((t, i) =>
-    `<button onclick="showTab('${t.id}')" id="btn${t.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${i === 0 ? "bg-emerald-500 text-slate-950" : "bg-slate-900 text-slate-300"}">${t.label}</button>`
+    `<button onclick="showTab('${t.id}')" id="btn${t.id}" class="tab-btn ${i === 0 ? "active" : ""}">${t.label}</button>`
   ).join("");
 }
 
@@ -55,7 +62,7 @@ function showTab(id) {
   ["Orders", "Catalog", "Spots", "Settings"].forEach(t => {
     document.getElementById("tab" + t).classList.toggle("hidden", t !== id);
     const b = document.getElementById("btn" + t);
-    if (b) b.className = "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap " + (t === id ? "bg-emerald-500 text-slate-950" : "bg-slate-900 text-slate-300");
+    if (b) b.className = "tab-btn" + (t === id ? " active" : "");
   });
 }
 
@@ -76,7 +83,7 @@ async function loadOrders() {
 function setFilter(f) {
   filter = f;
   ["ACTIVE", "UNPAID", "DELIVERED"].forEach(k => {
-    document.getElementById("flt" + k).className = "px-3 py-1.5 rounded-lg text-xs font-bold " + (k === f ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300");
+    document.getElementById("flt" + k).className = "tab-btn" + (k === f ? " active" : "");
   });
   renderOrders();
 }
@@ -94,20 +101,19 @@ function renderOrders() {
   document.getElementById("ordersList").innerHTML = list.length ? list.map(o => {
     const s = (o.order_status || "PENDING").toUpperCase();
     const items = Array.isArray(o.items_json) ? o.items_json : JSON.parse(o.items_json || "[]");
-    const mapUrl = (o.customer_lat && o.customer_lng) ? ` <a href="${"https://google.com" + o.customer_lat + "," + o.customer_lng}" target="_blank" class="underline text-sky-400">Map</a>` : "";
-    const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") + mapUrl : "🛍️ Pickup";
+    const where = o.order_type === "ON_SITE" ? "🏠 " + lbl("onsite_label", "On-Site") + ": " + (o.table_or_spot || "-") : o.order_type === "DELIVERY" ? "🛵 " + (o.delivery_address || "Delivery") : "🛍️ Pickup";
     let btns = "";
     if (s !== "DELIVERED" && s !== "COMPLETED") {
       if (user.role !== "RIDER") {
-        if (["NEW_PAID", "PAID", "PENDING", "UNPAID"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','PREPARING')" class="flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">🔥 ${lbl("prep_action_label", "Start")}</button>`;
-        if (s === "PREPARING") btns += `<button onclick="setStatus('${o.order_id}','READY')" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">✅ Ready</button>`;
-        if (s === "READY" && o.order_type === "DELIVERY") btns += `<button onclick="setStatus('${o.order_id}','OUT_FOR_DELIVERY')" class="flex-1 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">🛵 Dispatch</button>`;
-        if (o.order_type === "ON_SITE" && ["READY", "PREPARING"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','DELIVERED')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">✨ Complete</button>`;
+        if (["NEW_PAID", "PAID", "PENDING", "UNPAID"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','PREPARING')" class="act-btn" style="background:#f59e0b;color:#020617;">🔥 ${lbl("prep_action_label", "Start")}</button>`;
+        if (s === "PREPARING") btns += `<button onclick="setStatus('${o.order_id}','READY')" class="act-btn" style="background:#10b981;color:#020617;">✅ Ready</button>`;
+        if (s === "READY" && o.order_type === "DELIVERY") btns += `<button onclick="setStatus('${o.order_id}','OUT_FOR_DELIVERY')" class="act-btn" style="background:#0ea5e9;color:#020617;">🛵 Dispatch</button>`;
+        if (o.order_type === "ON_SITE" && ["READY", "PREPARING"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','DELIVERED')" class="act-btn" style="background:#059669;color:#fff;">✨ Complete</button>`;
       }
-      if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += `<button onclick="openPin('${o.order_id}','${o.order_number}','${o.delivery_pin || ""}')" class="flex-1 py-2 rounded-xl bg-indigo-500 text-white font-bold text-xs">🔐 Verify PIN</button>`;
+      if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += `<button onclick="openPin('${o.order_id}','${o.order_number}','${o.delivery_pin || ""}')" class="act-btn" style="background:#6366f1;color:#fff;">🔐 Verify PIN</button>`;
     }
-    return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2"><div class="flex justify-between"><span class="font-bold text-white">#${o.order_number} <span class="text-xs text-slate-400">(${s})</span></span><span class="font-bold text-emerald-400 text-sm">KES ${o.total_kes}</span></div><div class="text-xs text-slate-400 flex justify-between"><span>${where}</span><a href="tel:+${o.customer_phone}" class="underline">+${o.customer_phone}</a></div><div class="bg-slate-950 p-2 rounded-xl text-xs space-y-1">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="flex gap-2 pt-1">${btns}</div>` : ""}</div>`;
-  }).join("") : `<div class="text-center py-10 text-slate-500 text-sm">No records found</div>`;
+    return `<div class="order-card"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:800;font-size:16px;">#${o.order_number} <span style="font-size:11px;color:#94a3b8;">(${s})</span></span><span style="font-weight:800;color:#34d399;font-size:14px;">KES ${o.total_kes}</span></div><div style="font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;margin-top:6px;"><span>${where}</span><a href="tel:+${o.customer_phone}" style="color:#cbd5e1;">+${o.customer_phone}</a></div><div class="items-box">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="action-row">${btns}</div>` : ""}</div>`;
+  }).join("") : `<div style="text-align:center;padding:40px 10px;color:#64748b;font-size:14px;">No records found</div>`;
 }
 
 async function setStatus(id, st) { await db.from("orders").update({ order_status: st }).eq("order_id", id); toast("Updated to " + st); loadOrders(); }
@@ -115,14 +121,15 @@ function openPin(id, num, pin) { pinTarget = { id, pin: pin.trim().toUpperCase()
 function closePin() { document.getElementById("pinModal").classList.add("hidden"); }
 async function submitPin() { const val = document.getElementById("pinInput").value.trim().toUpperCase(); if (pinTarget.pin && val !== pinTarget.pin) return toast("Incorrect PIN", true); await setStatus(pinTarget.id, "DELIVERED"); closePin(); }
 
-document.getElementById("loginBtn").onclick = handleLogin;
-document.getElementById("refreshBtn").onclick = loadAllData;
-document.getElementById("logoutBtn").onclick = () => { localStorage.removeItem("agizapap_user"); location.reload(); };
-document.getElementById("fltACTIVE").onclick = () => setFilter("ACTIVE");
-document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
-document.getElementById("fltDELIVERED").onclick = () => setFilter("DELIVERED");
-document.getElementById("cancelPinBtn").onclick = closePin;
-document.getElementById("submitPinBtn").onclick = submitPin;
-
-const saved = localStorage.getItem("agizapap_user");
-if (saved) { user = JSON.parse(saved); startApp(); }
+bootSupabase(() => {
+  document.getElementById("loginBtn").onclick = handleLogin;
+  document.getElementById("refreshBtn").onclick = loadAllData;
+  document.getElementById("logoutBtn").onclick = () => { localStorage.removeItem("agizapap_user"); location.reload(); };
+  document.getElementById("fltACTIVE").onclick = () => setFilter("ACTIVE");
+  document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
+  document.getElementById("fltDELIVERED").onclick = () => setFilter("DELIVERED");
+  document.getElementById("cancelPinBtn").onclick = closePin;
+  document.getElementById("submitPinBtn").onclick = submitPin;
+  const saved = localStorage.getItem("agizapap_user");
+  if (saved) { user = JSON.parse(saved); startApp(); }
+});
