@@ -25,12 +25,15 @@ async function renderSpotsTab() {
   if (hasDelivery) {
     const zones = Array.isArray(biz.delivery_zones) ? biz.delivery_zones : [];
     html += `<div class="order-card">
-      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🛵 Delivery Zones</h3>
-      <div style="display:flex;gap:8px;"><input id="zoneName" placeholder="Zone Name (e.g. Town)" style="flex:1;" /><input id="zoneFee" type="number" placeholder="KES" style="width:32%;" /></div>
+      <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">🛵 Delivery Zones (${zones.length})</h3>
+      <div style="display:flex;gap:8px;"><input id="zoneName" placeholder="Zone / Estate Name" style="flex:1;" /><input id="zoneFee" type="number" placeholder="KES" style="width:32%;" /></div>
       <button onclick="addZone()" class="btn-primary">Add Delivery Zone</button>
-      <div style="margin-top:12px;">${zones.map((z, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;">
+      <div style="margin-top:12px;">${zones.map((z, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;font-size:13px;gap:6px;">
         <span><b>${z.name}</b> — <span style="color:#34d399;">KES ${z.fee_kes}</span></span>
-        <button data-z="${encodeURIComponent(z.name)}" onclick="removeZone(${idx}, decodeURIComponent(this.dataset.z))" class="btn-exit">Remove</button>
+        <div style="display:flex;gap:6px;">
+          <button onclick="editZone(${idx})" class="btn-sm">✏️ Edit</button>
+          <button data-z="${encodeURIComponent(z.name)}" onclick="removeZone(${idx}, decodeURIComponent(this.dataset.z))" class="btn-exit">Remove</button>
+        </div>
       </div>`).join("")}</div>
     </div>`;
   }
@@ -40,14 +43,10 @@ async function renderSpotsTab() {
 async function addSpot() {
   const code = document.getElementById("spotCode").value.trim(), label = document.getElementById("spotLabel").value.trim(), zone = document.getElementById("spotZone").value.trim() || "Main Area";
   if (!code || !label) return toast("Enter code and label", true);
-  if (cachedSpots.some(s => (s.spot_code || "").trim().toLowerCase() === code.toLowerCase())) {
-    return toast("⚠️ Code '" + code + "' already exists!", true);
-  }
-  if (cachedSpots.some(s => (s.spot_label || "").trim().toLowerCase() === label.toLowerCase())) {
-    return toast("⚠️ '" + label + "' already exists!", true);
-  }
+  if (cachedSpots.some(s => (s.spot_code || "").trim().toLowerCase() === code.toLowerCase())) return toast("⚠️ Code '" + code + "' already exists!", true);
+  if (cachedSpots.some(s => (s.spot_label || "").trim().toLowerCase() === label.toLowerCase())) return toast("⚠️ '" + label + "' already exists!", true);
   const { error } = await db.from("business_spots").insert({ business_id: biz.business_id, spot_code: code, spot_label: label, area_zone: zone, is_active: true });
-  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate table/spot blocked!" : error.message, true);
+  if (error) return toast(error.message.includes("duplicate") ? "⚠️ Duplicate spot blocked!" : error.message, true);
   toast("Added!"); await renderSpotsTab();
 }
 
@@ -61,12 +60,27 @@ async function addZone() {
   const name = document.getElementById("zoneName").value.trim(), fee = Number(document.getElementById("zoneFee").value) || 0;
   if (!name) return toast("Enter zone name", true);
   const zones = Array.isArray(biz.delivery_zones) ? [...biz.delivery_zones] : [];
-  if (zones.some(z => (z.name || "").trim().toLowerCase() === name.toLowerCase())) {
-    return toast("⚠️ Delivery zone '" + name + "' already exists!", true);
-  }
+  if (zones.some(z => (z.name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Delivery zone '" + name + "' already exists!", true);
   zones.push({ id: "Z" + Date.now(), name: name, fee_kes: fee });
   await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id);
   biz.delivery_zones = zones; toast("Zone added!"); await renderSpotsTab();
+}
+
+async function editZone(idx) {
+  const zones = Array.isArray(biz.delivery_zones) ? [...biz.delivery_zones] : [];
+  const target = zones[idx];
+  if (!target) return;
+  const newName = prompt("Zone name:", target.name);
+  if (!newName || !newName.trim()) return;
+  const cleanName = newName.trim();
+  if (zones.some((z, i) => i !== idx && (z.name || "").trim().toLowerCase() === cleanName.toLowerCase())) {
+    return toast("⚠️ Zone '" + cleanName + "' already exists!", true);
+  }
+  const newFeeStr = prompt("Delivery fee (KES) for '" + cleanName + "':", target.fee_kes);
+  if (newFeeStr === null) return;
+  zones[idx] = { ...target, name: cleanName, fee_kes: Number(newFeeStr) || 0 };
+  await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id);
+  biz.delivery_zones = zones; toast("Zone updated!"); await renderSpotsTab();
 }
 
 async function removeZone(idx, name) {
