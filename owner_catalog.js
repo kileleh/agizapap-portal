@@ -28,7 +28,7 @@ async function renderCatalogTab() {
       <input id="newItemDesc" placeholder="Short description (optional)" />
       ${showPairing ? '<select id="newItemRole"><option value="MAIN">Main Item / Service</option><option value="ADDON">Add-On / Accompaniment</option></select>' : ''}
       ${showStock ? '<input id="newItemStock" type="number" placeholder="Available Stock Qty" />' : ''}
-      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (catalog-images):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
+      ${showImgs ? '<label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;">📸 Photo (auto-compressed for fast WhatsApp loading):</label><input id="newItemFile" type="file" accept="image/*" style="padding:9px;font-size:12px;" />' : ''}
       <button onclick="createCatalogItem()" id="saveItemBtn" class="btn-primary">Save to ${catNoun}</button>
     </div>
     <div style="font-size:12px;color:#94a3b8;margin:12px 0 8px;font-weight:700;">Current ${catNoun} (${(items || []).length})</div>
@@ -50,6 +50,28 @@ async function renderCatalogTab() {
   `;
 }
 
+function compressImage(file, maxWidth = 800, quality = 0.75) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+      };
+      img.onerror = () => resolve(file);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(file);
+    reader.readAsDataURL(file);
+  });
+}
+
 async function createCatalogItem() {
   const name = document.getElementById("newItemName").value.trim();
   const price = Number(document.getElementById("newItemPrice").value) || 0;
@@ -61,14 +83,13 @@ async function createCatalogItem() {
 
   if (!name || price <= 0) return toast("Enter item name and price", true);
   const btn = document.getElementById("saveItemBtn");
-  btn.textContent = "Saving...";
+  btn.textContent = "Optimizing & Saving...";
 
   let imageUrl = null;
   if (fileEl && fileEl.files && fileEl.files[0]) {
-    const file = fileEl.files[0];
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = biz.business_id + "/" + Date.now() + "." + ext;
-    const up = await db.storage.from("catalog-images").upload(path, file, { upsert: true });
+    const compressedBlob = await compressImage(fileEl.files[0], 800, 0.75);
+    const path = biz.business_id + "/" + Date.now() + ".jpg";
+    const up = await db.storage.from("catalog-images").upload(path, compressedBlob, { contentType: "image/jpeg", upsert: true });
     if (up.error) { btn.textContent = "Save"; return toast("Upload error: " + up.error.message, true); }
     imageUrl = db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
   }
@@ -88,7 +109,7 @@ async function createCatalogItem() {
 
   btn.textContent = "Save";
   if (error) return toast(error.message, true);
-  toast("Item added!");
+  toast("Item saved!");
   await renderCatalogTab();
 }
 
