@@ -46,7 +46,7 @@ function buildTabs() {
   if (user.role === "OWNER") {
     tabs.push({ id: "Catalog", label: "🏷️ " + lbl("catalog_noun", "Catalog") });
     const on = !biz || biz.enable_onsite !== false, del = !biz || biz.enable_delivery !== false;
-    if (on || del) { const r = lbl("resource_noun", "Spot"); tabs.push({ id: "Spots", label: "📍 " + (on && del ? r + "s & Zones" : on ? r + "s" : "Zones") }); }
+    if (on || del) { const r = lbl("resource_noun", "Spot"); tabs.push({ id: "Spots", label: "📍 " + (on && del ? r + "s" : on ? r + "s" : "Zones") }); }
     tabs.push({ id: "Settings", label: "⚙️ Setup" });
   }
   document.getElementById("navTabs").innerHTML = tabs.map((t, i) => `<button onclick="showTab('${t.id}')" id="btn${t.id}" class="tab-btn ${i === 0 ? "active" : ""}">${t.label}</button>`).join("");
@@ -65,11 +65,7 @@ async function loadAllData() {
   if (res.data) { biz = res.data; document.getElementById("bizTitle").textContent = biz.business_name; }
   buildTabs();
   await loadOrders();
-  if (user.role === "OWNER") {
-    await renderCatalogTab();
-    if (typeof renderSpotsTab === "function") await renderSpotsTab();
-    if (typeof renderSettingsTab === "function") renderSettingsTab();
-  }
+  if (user.role === "OWNER" && typeof renderOwner === "function") await renderOwner();
 }
 
 async function loadOrders() {
@@ -102,13 +98,13 @@ function renderOrders() {
     if (s !== "DELIVERED" && s !== "COMPLETED") {
       if (user.role !== "RIDER") {
         if (["NEW_PAID", "PAID", "PENDING", "UNPAID"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','PREPARING')" class="act-btn" style="background:#f59e0b;color:#020617;">🔥 ${lbl("prep_action_label", "Start")}</button>`;
-        if (s === "PREPARING") btns += `<button onclick="setStatus('${o.order_id}','READY')" class="act-btn" style="background:#10b981;color:#020617;">✅ Ready</button>`;
+        if (s === "PREPARING") btns += `<button onclick="setStatus('${o.order_id}','READY')" class="act-btn" style="background:#10b981;color:#fff;">✅ Ready</button>`;
         if (s === "READY" && o.order_type === "DELIVERY") btns += `<button onclick="setStatus('${o.order_id}','OUT_FOR_DELIVERY')" class="act-btn" style="background:#0ea5e9;color:#020617;">🛵 Dispatch</button>`;
         if (o.order_type === "ON_SITE" && ["READY", "PREPARING"].includes(s)) btns += `<button onclick="setStatus('${o.order_id}','DELIVERED')" class="act-btn" style="background:#059669;color:#fff;">✨ Complete</button>`;
       }
       if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += `<button onclick="openPin('${o.order_id}','${o.order_number}','${o.delivery_pin || ""}')" class="act-btn" style="background:#6366f1;color:#fff;">🔐 Verify PIN</button>`;
     }
-    return `<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#${o.order_number} <small>(${s})</small></span><span style="color:#34d399;font-weight:800;">KES ${o.total_kes}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${where} • +${o.customer_phone}</div><div class="items-box">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="action-row">${btns}</div>` : ""}</div>`;
+    return `<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#${o.order_number} <small style="color:#94a3b8;">(${s})</small></span><span style="color:#10b981;font-weight:800;">KES ${o.total_kes}</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">${where} • +${o.customer_phone}</div><div class="items-box">${items.map(i => `<div>• <b>${i.qty}x</b> ${i.item_name}</div>`).join("")}</div>${btns ? `<div class="action-row">${btns}</div>` : ""}</div>`;
   }).join("") : `<div style="text-align:center;padding:40px;color:#64748b;">No records found</div>`;
 }
 
