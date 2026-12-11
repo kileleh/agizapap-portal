@@ -52,11 +52,12 @@ async function renderCatalogTab() {
   } else {
     bodyHtml = list.map(it => {
       const bg = it.is_available !== false ? "#065f46" : "#7f1d1d";
+      const encName = encodeURIComponent(it.item_name);
       return `<div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div><b>${it.item_name}</b><div style="font-size:11px;color:#38bdf8;">${it.category || "General"} • KES ${it.price_kes}</div></div>
         <div style="display:flex;gap:6px;">
           <button onclick="togItem('${it.item_id}',${it.is_available === false})" class="btn-sm" style="background:${bg};color:#fff;">${it.is_available !== false ? "Active" : "Hidden"}</button>
-          <button onclick="delItem('${it.item_id}')" class="btn-exit">Delete</button>
+          <button data-n="${encName}" onclick="delItem('${it.item_id}', decodeURIComponent(this.dataset.n))" class="btn-exit">Delete</button>
         </div>
       </div>`;
     }).join("");
@@ -66,9 +67,9 @@ async function renderCatalogTab() {
 }
 
 function togNewCat() { document.getElementById("newItemCatCustom").classList.toggle("hidden", document.getElementById("newItemCatSelect").value !== "NEW_CAT"); }
-async function renCat(o) { const n = prompt("Rename category to:", o); if (n && n.trim()) { await db.from("catalog_items").update({ category: n.trim() }).eq("business_id", biz.business_id).eq("category", o); toast("Renamed"); renderCatalogTab(); } }
-async function delCat(c) { if (confirm("Move items to General?")) { await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Removed"); renderCatalogTab(); } }
-async function delItem(id) { if (confirm("Delete item?")) { await db.from("catalog_items").delete().eq("item_id", id); toast("Deleted"); renderCatalogTab(); } }
+async function renCat(o) { const n = prompt("Rename category '" + o + "' to:", o); if (n && n.trim()) { await db.from("catalog_items").update({ category: n.trim() }).eq("business_id", biz.business_id).eq("category", o); toast("Renamed"); renderCatalogTab(); } }
+async function delCat(c) { if (!window.confirm("⚠️ Delete category '" + c + "'?\nAll items inside it will be moved safely to 'General'.")) return; await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Category removed"); renderCatalogTab(); }
+async function delItem(id, name) { if (!window.confirm("⚠️ Permanently delete '" + name + "'? This cannot be undone.")) return; await db.from("catalog_items").delete().eq("item_id", id); toast("Item deleted"); renderCatalogTab(); }
 async function togItem(id, v) { await db.from("catalog_items").update({ is_available: v }).eq("item_id", id); renderCatalogTab(); }
 
 async function saveItem() {
