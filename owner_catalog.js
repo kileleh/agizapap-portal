@@ -47,14 +47,13 @@ async function renderCatalogTab() {
     <div class="order-card">
       <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🗂️ Manage Categories (${existingCats.length})</h3>
       <p style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Fix typos or remove an unneeded category (items move safely to General):</p>
-      ${existingCats.map(c => {
+      ${existingCats.map((c, idx) => {
         const count = list.filter(i => (i.category || "General") === c).length;
-        const safeCat = c.replace(/'/g, "\\'");
         return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1e293b;gap:8px;">
           <span style="font-size:13px;font-weight:700;">📂 ${c} <span style="font-size:11px;color:#94a3b8;font-weight:400;">(${count} items)</span></span>
           <div style="display:flex;gap:6px;">
-            <button onclick="renameCategory('${safeCat}')" class="btn-sm">✏️ Rename</button>
-            ${c !== "General" ? `<button onclick="deleteCategory('${safeCat}')" class="btn-exit">🗑️</button>` : ""}
+            <button data-cat="${encodeURIComponent(c)}" onclick="renameCategory(decodeURIComponent(this.dataset.cat))" class="btn-sm">✏️ Rename</button>
+            ${c !== "General" ? `<button data-cat="${encodeURIComponent(c)}" onclick="deleteCategory(decodeURIComponent(this.dataset.cat))" class="btn-exit">🗑️</button>` : ""}
           </div>
         </div>`;
       }).join("")}
