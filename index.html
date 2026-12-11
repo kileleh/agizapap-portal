@@ -1,1 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgizaPap Portal</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white"></div>
+
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+      <h1 class="text-xl font-bold text-white">⚡ AgizaPap Portal</h1>
+      <p class="text-xs text-slate-400">Universal Merchant, Staff & Rider Hub</p>
+      <input id="loginPhone" type="tel" placeholder="Phone (e.g. 0700000001)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white" />
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="Staff PIN" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white tracking-widest" />
+      <button id="loginBtn" class="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl">Sign In</button>
+      <div class="text-[11px] text-slate-500 pt-2 border-t border-slate-800">
+        Owner: 0700000001 (1234) • Staff: 0700000002 (2222) • Rider: 0700000003 (3333)
+      </div>
+    </div>
+  </div>
+
+  <div id="appScreen" class="hidden pb-20">
+    <header class="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="bizTitle" class="font-bold text-base text-white">Loading...</h2>
+          <span id="roleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">ROLE</span>
+        </div>
+        <p id="staffSubtitle" class="text-xs text-slate-400"></p>
+      </div>
+      <div class="flex gap-2">
+        <button id="refreshBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">🔄</button>
+        <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Exit</button>
+      </div>
+    </header>
+
+    <nav id="navTabs" class="flex gap-2 overflow-x-auto px-4 py-3 border-b border-slate-900"></nav>
+
+    <main id="tabOrders" class="p-4 max-w-xl mx-auto space-y-3">
+      <div class="flex justify-between items-center">
+        <div class="flex gap-2">
+          <button id="fltACTIVE" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">Active</button>
+          <button id="fltUNPAID" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">Open Bills</button>
+          <button id="fltDELIVERED" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">Completed</button>
+        </div>
+        <span id="countBadge" class="text-xs text-slate-400">0</span>
+      </div>
+      <div id="ordersList" class="space-y-3"></div>
+    </main>
+
+    <section id="tabCatalog" class="hidden p-4 max-w-xl mx-auto space-y-3"></section>
+    <section id="tabSpots" class="hidden p-4 max-w-xl mx-auto space-y-3"></section>
+    <section id="tabSettings" class="hidden p-4 max-w-xl mx-auto space-y-3"></section>
+  </div>
+
+  <div id="pinModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-5">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h3 class="font-bold text-white">🔐 Verify Handover PIN</h3>
+      <p id="pinModalSub" class="text-xs text-slate-400"></p>
+      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center text-xl font-mono uppercase text-emerald-400" />
+      <div class="flex gap-2">
+        <button id="cancelPinBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-bold">Cancel</button>
+        <button id="submitPinBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
 
