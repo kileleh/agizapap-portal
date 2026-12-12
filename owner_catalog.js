@@ -2,16 +2,18 @@ let catSubTab = "ADD", cachedItems = new Array(), catBusy = false;
 
 async function renderOwner() {
   await renderCatalogTab();
-  await renderSpotsTab();
+  if (typeof renderSpotsTab === "function") await renderSpotsTab();
   if (typeof renderSettingsTab === "function") renderSettingsTab();
 }
 
 function setCatSub(sub) { if (!catBusy) { catSubTab = sub; renderCatalogTab(); } }
+
 function openPhotoModal(name, url) {
   document.getElementById("imgModalTitle").textContent = name;
   document.getElementById("imgModalPreview").src = url;
   document.getElementById("imgModal").classList.remove("hidden");
 }
+
 function closePhotoModal() {
   document.getElementById("imgModal").classList.add("hidden");
   document.getElementById("imgModalPreview").src = "";
