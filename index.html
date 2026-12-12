@@ -24,10 +24,10 @@
     .btn-primary { width:100%; height:48px; background:var(--grn); color:#fff; font-weight:700; font-size:15px; border:none; border-radius:12px; cursor:pointer; }
     .btn-primary:hover { background:var(--grnh); }
     .hint { margin-top:16px; padding-top:12px; border-top:1px solid var(--bdr); font-size:11px; color:var(--mut); line-height:1.6; }
-    header { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--bdr); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:14px; }
-    .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:var(--grn); }
+    header { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--bdr); padding:16px 18px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; max-width:1040px; margin:0 auto; }
+    .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:var(--grn); white-space:nowrap; }
     .btn-sm { background:var(--pill); color:var(--txt); border:1px solid var(--ibdr); padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
-    .btn-exit { height:38px; background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:0 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .btn-exit { height:38px; background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:0 14px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
     nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 18px; border-bottom:1px solid var(--bdr); background:var(--bg); max-width:1040px; margin:0 auto; }
     .tab-btn { padding:10px 6px; border-radius:12px; font-size:12px; font-weight:600; border:1px solid transparent; background:transparent; color:var(--sub); text-align:center; cursor:pointer; }
     .tab-btn.active { background:var(--grn); color:#fff; }
@@ -40,7 +40,7 @@
     .act-btn { flex:1; padding:11px; border-radius:12px; border:none; font-weight:700; font-size:12px; cursor:pointer; }
     .modal-overlay { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; padding:20px; }
     @media (min-width:820px) {
-      header { padding:16px 32px; }
+      header { padding:18px 24px; }
       .container { max-width:1040px; padding:24px; }
       #ordersList, #tabSpots, #tabSettings { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; align-items:start; }
       #ordersList .order-card, #tabSpots .order-card, #tabSettings .order-card { margin-bottom:0; }
@@ -64,13 +64,13 @@
   <div id="appScreen" class="hidden" style="padding-bottom:80px;">
     <header>
       <div style="min-width:0;flex:1;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h2 id="bizTitle" style="font-size:18px;font-weight:700;line-height:1.25;">Loading...</h2><span id="roleBadge" class="badge">ROLE</span></div>
-        <p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:5px;"></p>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2 id="bizTitle" style="font-size:18px;font-weight:700;line-height:1.3;word-break:break-word;">Loading...</h2>
+          <span id="roleBadge" class="badge">ROLE</span>
+        </div>
+        <p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:5px;line-height:1.4;"></p>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
-        <button id="refreshBtn" class="btn-sm" type="button" aria-label="Refresh" title="Sync now" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
-        <button id="logoutBtn" class="btn-exit" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
-      </div>
+      <button id="logoutBtn" class="btn-exit" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
     </header>
     <nav id="navTabs"></nav>
     <main id="tabOrders" class="container">
