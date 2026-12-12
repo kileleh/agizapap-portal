@@ -14,16 +14,17 @@ async function removeZone(idx, name) { if (togglingBusy || !window.confirm("⚠�
 
 async function addStaffMember() {
   if (togglingBusy) return;
-  const name = document.getElementById("stName").value.trim(), phone = document.getElementById("stPhone").value.trim(), role = document.getElementById("stRole").value;
-  if (!name || !phone) return toast("Enter title and phone", true);
-  if (cachedStaff.some(u => (u.phone || "").trim() === phone)) return toast("⚠️ Phone registered!", true);
+  const name = document.getElementById("stName").value.trim(), role = document.getElementById("stRole").value;
+  const phone = normalizeKePhone(document.getElementById("stPhone").value);
+  if (!name || !phone) return toast("⚠️ Enter title and a valid Kenyan phone (07..., 01..., or +254...)", true);
+  if (cachedStaff.some(u => normalizeKePhone(u.phone) === phone)) return toast("⚠️ Phone already registered!", true);
   const autoPin = String(Math.floor(1000 + Math.random() * 9000));
   togglingBusy = true;
   try {
     const { error } = await db.from("staff_users").insert({ business_id: biz.business_id, phone: phone, staff_pin: autoPin, pin_code: autoPin, staff_name: name, full_name: name, role: role, is_active: true });
     if (error) return toast(error.message, true);
     await notifyUserEvent("CREATED", phone, name, role, biz.business_name, autoPin);
-    alert("✅ Team Member Added!\n\nName: " + name + "\nPhone: " + phone + "\nAuto-PIN: " + autoPin);
+    alert("✅ Team Member Added!\n\nName: " + name + "\nPhone: +" + phone + "\nAuto-PIN: " + autoPin);
     await renderSettingsTab();
   } finally { togglingBusy = false; }
 }
@@ -35,7 +36,7 @@ async function toggleStaffActive(phone, active) {
   try {
     await db.from("staff_users").update({ is_active: active }).eq("phone", phone);
     await notifyUserEvent(active ? "REACTIVATED" : "DEACTIVATED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, "");
-    toast(active ? "Reactivated & notified!" : "Deactivated & logged out!");
+    toast(active ? "Reactivated!" : "Deactivated & logged out!");
     await renderSettingsTab();
   } finally { togglingBusy = false; }
 }
@@ -62,7 +63,7 @@ async function changeMyPin() {
     await db.from("staff_users").update({ staff_pin: np, pin_code: np }).eq("phone", user.phone);
     user.staff_pin = np; user.pin_code = np; store.setItem("agizapap_user", JSON.stringify(user));
     await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz.business_name, np);
-    document.getElementById("myNewPin").value = ""; toast("PIN updated & WhatsApp sent!");
+    document.getElementById("myNewPin").value = ""; toast("PIN updated!");
   } finally { togglingBusy = false; }
 }
 
