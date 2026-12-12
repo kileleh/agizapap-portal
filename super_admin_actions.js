@@ -2,7 +2,7 @@ async function saCreateBusiness() {
   if (saBusy) return;
   const name = document.getElementById("saBizName").value.trim(), waId = document.getElementById("saWaId").value.trim();
   const waPhone = normalizeKePhone(document.getElementById("saWaPhone").value), oPhone = normalizeKePhone(document.getElementById("saOwnerPhone").value);
-  const plan = document.getElementById("saPlan").value, amt = Number(document.getElementById("saAmount").value) || 3500;
+  const plan = document.getElementById("saPlan").value, rate = Number(document.getElementById("saAmount").value) || 0, initBal = Number(document.getElementById("saInitBal").value) || 0;
   const oName = document.getElementById("saOwnerName").value.trim() || "Business Manager";
   if (!name) return toast("Enter business name", true);
   if (!waPhone || !oPhone) return toast("⚠️ Invalid Kenyan mobile number (use 07..., 01..., or +254...)", true);
@@ -14,8 +14,9 @@ async function saCreateBusiness() {
 
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
-    const exp = new Date(Date.now() + 30 * 86400000).toISOString();
-    const payload = { business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true };
+    const days = plan === "MONTHLY_RETAINER" ? (initBal || 30) : 30;
+    const exp = new Date(Date.now() + days * 86400000).toISOString();
+    const payload = { business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "MONTHLY_RETAINER" ? 0 : initBal, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? (rate || 3500) : 0, per_order_fee_kes: plan === "PER_ORDER" ? (rate || 20) : 20, commission_pct: plan === "COMMISSION" ? (rate || 5) : 0, ui_labels: preset, is_open_now: true };
     const { data: newBiz, error } = await db.from("businesses").insert(payload).select().single();
     if (error) return toast(error.message, true);
     const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: autoPin, pin_code: autoPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
@@ -46,5 +47,4 @@ async function saTransferOwner(bizId, bizName) {
   } finally { saBusy = false; }
 }
 
-async function saExtendSub(id, plan) { if (saBusy) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); if (plan === "PER_ORDER") { await db.from("businesses").update({ order_credits: (Number(b.order_credits) || 0) + 100, subscription_status: "ACTIVE" }).eq("business_id", id); toast("+100 Credits added!"); } else { const base = b.subscription_expires_at && new Date(b.subscription_expires_at) > new Date() ? new Date(b.subscription_expires_at) : new Date(); await db.from("businesses").update({ subscription_expires_at: new Date(base.getTime() + 30 * 86400000).toISOString(), subscription_status: "ACTIVE" }).eq("business_id", id); toast("Extended +30 Days!"); } await renderSuperAdmin(); } finally { saBusy = false; } }
 async function saToggleSuspend(id, suspend) { if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant?" : "Activate this merchant?")) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id); const { data: owners } = await db.from("staff_users").select("phone, staff_name, full_name").eq("business_id", id).eq("role", "OWNER"); for (const o of (owners || new Array())) { await notifyUserEvent(suspend ? "DEACTIVATED" : "REACTIVATED", o.phone, o.staff_name || o.full_name, "OWNER", b ? b.business_name : "Business", ""); } toast(suspend ? "Suspended" : "Activated!"); await renderSuperAdmin(); } finally { saBusy = false; } }
