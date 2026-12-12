@@ -1,9 +1,11 @@
 async function saCreateBusiness() {
   if (saBusy) return;
-  const name = document.getElementById("saBizName").value.trim(), waPhone = document.getElementById("saWaPhone").value.trim(), waId = document.getElementById("saWaId").value.trim();
+  const name = document.getElementById("saBizName").value.trim(), waId = document.getElementById("saWaId").value.trim();
+  const waPhone = normalizeKePhone(document.getElementById("saWaPhone").value), oPhone = normalizeKePhone(document.getElementById("saOwnerPhone").value);
   const plan = document.getElementById("saPlan").value, amt = Number(document.getElementById("saAmount").value) || 3500;
-  const oName = document.getElementById("saOwnerName").value.trim() || "Business Manager", oPhone = document.getElementById("saOwnerPhone").value.trim();
-  if (!name || !waPhone || !oPhone) return toast("Enter business name, WhatsApp phone & owner phone", true);
+  const oName = document.getElementById("saOwnerName").value.trim() || "Business Manager";
+  if (!name) return toast("Enter business name", true);
+  if (!waPhone || !oPhone) return toast("⚠️ Invalid Kenyan mobile number (use 07..., 01..., or +254...)", true);
   if (saBusinesses.some(b => (b.business_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Business already exists!", true);
 
   const autoPin = String(Math.floor(1000 + Math.random() * 9000));
@@ -19,7 +21,7 @@ async function saCreateBusiness() {
     const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: autoPin, pin_code: autoPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
     if (uErr.error) return toast(uErr.error.message, true);
     await notifyUserEvent("CREATED", oPhone, oName, "OWNER", name, autoPin);
-    alert("✅ Merchant Created & WhatsApp Sent!\n\nBusiness: " + name + "\nOwner Phone: " + oPhone + "\nAuto-PIN: " + autoPin);
+    alert("✅ Merchant Created!\n\nBusiness: " + name + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + autoPin);
     saSubTab = "LIST"; await renderSuperAdmin();
   } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Send PIN"; } }
 }
@@ -27,18 +29,19 @@ async function saCreateBusiness() {
 async function saTransferOwner(bizId, bizName) {
   if (saBusy) return;
   const newName = prompt("Transfer '" + bizName + "' ownership.\nNew Owner Title / Name:", "General Manager"); if (!newName || !newName.trim()) return;
-  const newPhone = prompt("New Owner Login Phone (e.g. 07...):"); if (!newPhone || !newPhone.trim()) return;
+  const rawPhone = prompt("New Owner Login Phone (07..., 01..., or +254...):"); if (!rawPhone) return;
+  const newPhone = normalizeKePhone(rawPhone); if (!newPhone) return toast("⚠️ Invalid Kenyan phone number!", true);
   const newPin = String(Math.floor(1000 + Math.random() * 9000));
   saBusy = true;
   try {
     const { data: oldOwners } = await db.from("staff_users").select("phone, staff_name, full_name").eq("business_id", bizId).eq("role", "OWNER").eq("is_active", true);
     await db.from("staff_users").update({ is_active: false }).eq("business_id", bizId).eq("role", "OWNER");
-    await db.from("businesses").update({ manager_phone: newPhone.trim() }).eq("business_id", bizId);
+    await db.from("businesses").update({ manager_phone: newPhone }).eq("business_id", bizId);
     for (const old of (oldOwners || new Array())) { await notifyUserEvent("DEACTIVATED", old.phone, old.staff_name || old.full_name, "OWNER", bizName, ""); }
-    const { error } = await db.from("staff_users").insert({ business_id: bizId, phone: newPhone.trim(), staff_pin: newPin, pin_code: newPin, staff_name: newName.trim(), full_name: newName.trim(), role: "OWNER", is_active: true });
+    const { error } = await db.from("staff_users").insert({ business_id: bizId, phone: newPhone, staff_pin: newPin, pin_code: newPin, staff_name: newName.trim(), full_name: newName.trim(), role: "OWNER", is_active: true });
     if (error) return toast(error.message, true);
-    await notifyUserEvent("CREATED", newPhone.trim(), newName.trim(), "OWNER", bizName, newPin);
-    alert("🔑 Ownership Transferred & WhatsApp Sent!\n\nNew Owner: " + newPhone.trim() + "\nNew Auto-PIN: " + newPin);
+    await notifyUserEvent("CREATED", newPhone, newName.trim(), "OWNER", bizName, newPin);
+    alert("🔑 Ownership Transferred!\n\nNew Owner: +" + newPhone + "\nNew Auto-PIN: " + newPin);
     await renderSuperAdmin();
   } finally { saBusy = false; }
 }
