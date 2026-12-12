@@ -124,7 +124,6 @@ async function submitPin() { const val = document.getElementById("pinInput").val
 
 bootSupabase(() => {
   document.getElementById("loginBtn").onclick = handleLogin;
-  document.getElementById("refreshBtn").onclick = () => { loadAllData(); toast("Synced!"); };
   document.getElementById("logoutBtn").onclick = () => { localStorage.removeItem("agizapap_user"); location.reload(); };
   document.getElementById("fltACTIVE").onclick = () => setFilter("ACTIVE");
   document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
