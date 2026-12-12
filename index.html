@@ -24,22 +24,27 @@
     .btn-primary { width:100%; height:48px; background:var(--grn); color:#fff; font-weight:700; font-size:15px; border:none; border-radius:12px; cursor:pointer; }
     .btn-primary:hover { background:var(--grnh); }
     .hint { margin-top:16px; padding-top:12px; border-top:1px solid var(--bdr); font-size:11px; color:var(--mut); line-height:1.6; }
-    header { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--bdr); padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
-    .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:var(--grn); margin-left:8px; }
+    header { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--bdr); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+    .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:var(--grn); }
     .btn-sm { background:var(--pill); color:var(--txt); border:1px solid var(--ibdr); padding:8px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; }
-    .btn-exit { height:36px; background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:0 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
-    nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:12px 16px; border-bottom:1px solid var(--bdr); background:var(--bg); }
-    .tab-btn { padding:9px 6px; border-radius:12px; font-size:12px; font-weight:600; border:1px solid transparent; background:transparent; color:var(--sub); text-align:center; cursor:pointer; }
+    .btn-exit { height:38px; background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); padding:0 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 18px; border-bottom:1px solid var(--bdr); background:var(--bg); max-width:1040px; margin:0 auto; }
+    .tab-btn { padding:10px 6px; border-radius:12px; font-size:12px; font-weight:600; border:1px solid transparent; background:transparent; color:var(--sub); text-align:center; cursor:pointer; }
     .tab-btn.active { background:var(--grn); color:#fff; }
     .sub-nav { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:var(--card); padding:5px; border-radius:12px; border:1px solid var(--bdr); margin-bottom:16px; }
-    .container { max-width:480px; margin:0 auto; padding:16px; }
+    .container { max-width:520px; margin:0 auto; padding:18px 16px; }
     .filter-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-    .order-card { background:var(--card); border:1px solid var(--bdr); border-radius:16px; padding:18px 16px; margin-bottom:14px; }
+    .order-card { background:var(--card); border:1px solid var(--bdr); border-radius:16px; padding:18px 16px; margin-bottom:16px; }
     .items-box { background:var(--inp); border:1px solid var(--bdr); border-radius:12px; padding:10px 12px; margin:10px 0; font-size:13px; line-height:1.6; }
     .action-row { display:flex; gap:8px; margin-top:10px; }
     .act-btn { flex:1; padding:11px; border-radius:12px; border:none; font-weight:700; font-size:12px; cursor:pointer; }
     .modal-overlay { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; padding:20px; }
-    @media (min-width:820px) { .container{max-width:1040px;padding:24px;} #ordersList{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;} #ordersList .order-card{margin-bottom:0;} }
+    @media (min-width:820px) {
+      header { padding:16px 32px; }
+      .container { max-width:1040px; padding:24px; }
+      #ordersList, #tabSpots, #tabSettings { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; align-items:start; }
+      #ordersList .order-card, #tabSpots .order-card, #tabSettings .order-card { margin-bottom:0; }
+    }
   </style>
 </head>
 <body>
@@ -58,9 +63,12 @@
   </div>
   <div id="appScreen" class="hidden" style="padding-bottom:80px;">
     <header>
-      <div><div style="display:flex;align-items:center;"><h2 id="bizTitle" style="font-size:18px;font-weight:700;">Loading...</h2><span id="roleBadge" class="badge">ROLE</span></div><p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:3px;"></p></div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button id="refreshBtn" class="btn-sm" type="button" aria-label="Refresh" title="Refresh data" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+      <div style="min-width:0;flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h2 id="bizTitle" style="font-size:18px;font-weight:700;line-height:1.25;">Loading...</h2><span id="roleBadge" class="badge">ROLE</span></div>
+        <p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:5px;"></p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+        <button id="refreshBtn" class="btn-sm" type="button" aria-label="Refresh" title="Sync now" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
         <button id="logoutBtn" class="btn-exit" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
       </div>
     </header>
@@ -91,10 +99,7 @@
   <script>
     const v = Date.now();
     ["app.js", "owner_catalog.js", "owner_setup.js"].forEach(src => {
-      const s = document.createElement("script");
-      s.src = src + "?v=" + v;
-      s.async = false;
-      document.body.appendChild(s);
+      const s = document.createElement("script"); s.src = src + "?v=" + v; s.async = false; document.body.appendChild(s);
     });
   </script>
 </body>
