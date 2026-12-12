@@ -1,3 +1,25 @@
+async function initiateBillingTopup(fixedUnits, fixedAmt) {
+  if (togglingBusy) return;
+  const plan = biz.billing_plan || "MONTHLY_RETAINER";
+  const units = fixedUnits || Number(document.getElementById("topupUnits").value || 100);
+  const amount = fixedAmt || (plan === "PER_ORDER" ? units * Number(biz.per_order_fee_kes || 20) : units);
+  const rawPhone = prompt("Enter M-Pesa phone number to pay KES " + amount.toLocaleString() + ":", user.phone || "");
+  const payer = normalizeKePhone(rawPhone);
+  if (!payer) return toast("⚠️ Enter a valid Kenyan M-Pesa number", true);
+
+  togglingBusy = true;
+  try {
+    const hook = "https://" + "kasilabs-demo-2.app.n8n.cloud" + "/webhook/agizapap-billing-stk";
+    const res = await fetch(hook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ business_id: biz.business_id, business_name: biz.business_name, payer_phone: payer, billing_plan: plan, units, amount_kes: amount })
+    });
+    if (!res.ok) return toast("Could not reach billing service", true);
+    toast("📲 M-Pesa prompt sent to +" + payer + "! Enter PIN to auto-credit.");
+  } catch (e) { toast("Network error initiating STK Push", true); } finally { togglingBusy = false; }
+}
+
 async function addSpot() {
   if (togglingBusy) return;
   const code = document.getElementById("spotCode").value.trim(), label = document.getElementById("spotLabel").value.trim(), zone = document.getElementById("spotZone").value.trim() || "Main Area";
