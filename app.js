@@ -27,7 +27,8 @@ async function handleLogin() {
 
 async function verifyActiveSession() {
   if (!user) return;
-  const { data } = await db.from("staff_users").select("is_active, role").eq("user_id", user.user_id).maybeSingle();
+  const { data, error } = await db.from("staff_users").select("is_active, role").eq("phone", user.phone).maybeSingle();
+  if (error) return;
   if (!data || data.is_active !== true) return forceLogout("⛔ Your account was deactivated or removed.");
   if (user.role !== "SUPER_ADMIN" && biz && biz.subscription_status === "SUSPENDED") return forceLogout("⛔ Business suspended. Contact AgizaPap Support.");
 }
@@ -39,7 +40,7 @@ async function startApp() {
   await verifyActiveSession();
   if (user.role === "SUPER_ADMIN") { document.getElementById("bizTitle").textContent = "AgizaPap Platform HQ"; document.getElementById("navTabs").classList.add("hidden"); showTab("SuperAdmin"); if (typeof renderSuperAdmin === "function") await renderSuperAdmin(); return; }
   document.getElementById("navTabs").classList.remove("hidden"); buildTabs(); await loadAllData();
-  db.channel("live-sync-" + user.business_id).on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "business_id=eq." + user.business_id }, loadOrders).on("postgres_changes", { event: "UPDATE", schema: "public", table: "businesses", filter: "business_id=eq." + user.business_id }, loadAllData).on("postgres_changes", { event: "*", schema: "public", table: "staff_users", filter: "user_id=eq." + user.user_id }, verifyActiveSession).subscribe();
+  db.channel("live-sync-" + user.business_id).on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "business_id=eq." + user.business_id }, loadOrders).on("postgres_changes", { event: "UPDATE", schema: "public", table: "businesses", filter: "business_id=eq." + user.business_id }, loadAllData).on("postgres_changes", { event: "*", schema: "public", table: "staff_users", filter: "phone=eq." + user.phone }, verifyActiveSession).subscribe();
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(() => { if (!document.hidden && user) { verifyActiveSession(); if (user.role !== "SUPER_ADMIN") loadOrders(); } }, 15000);
 }
