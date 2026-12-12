@@ -13,7 +13,7 @@ async function saCreateBusiness() {
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
     const exp = new Date(Date.now() + 30 * 86400000).toISOString();
-    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone || waPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
+    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone || waPhone, manager_phone: oPhone || waPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
     if (error) return toast(error.message, true);
     const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: autoPin, pin_code: autoPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
     if (uErr.error) return toast(uErr.error.message, true);
@@ -32,6 +32,7 @@ async function saTransferOwner(bizId, bizName) {
   try {
     const { data: oldOwners } = await db.from("staff_users").select("phone, staff_name, full_name").eq("business_id", bizId).eq("role", "OWNER").eq("is_active", true);
     await db.from("staff_users").update({ is_active: false }).eq("business_id", bizId).eq("role", "OWNER");
+    await db.from("businesses").update({ manager_phone: newPhone.trim() }).eq("business_id", bizId);
     for (const old of (oldOwners || new Array())) { await notifyUserEvent("DEACTIVATED", old.phone, old.staff_name || old.full_name, "OWNER", bizName, ""); }
     const { error } = await db.from("staff_users").insert({ business_id: bizId, phone: newPhone.trim(), staff_pin: newPin, pin_code: newPin, staff_name: newName.trim(), full_name: newName.trim(), role: "OWNER", is_active: true });
     if (error) return toast(error.message, true);
@@ -43,3 +44,4 @@ async function saTransferOwner(bizId, bizName) {
 
 async function saExtendSub(id, plan) { if (saBusy) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); if (plan === "PER_ORDER") { await db.from("businesses").update({ order_credits: (Number(b.order_credits) || 0) + 100, subscription_status: "ACTIVE" }).eq("business_id", id); toast("+100 Credits added!"); } else { const base = b.subscription_expires_at && new Date(b.subscription_expires_at) > new Date() ? new Date(b.subscription_expires_at) : new Date(); await db.from("businesses").update({ subscription_expires_at: new Date(base.getTime() + 30 * 86400000).toISOString(), subscription_status: "ACTIVE" }).eq("business_id", id); toast("Extended +30 Days!"); } await renderSuperAdmin(); } finally { saBusy = false; } }
 async function saToggleSuspend(id, suspend) { if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant?" : "Activate this merchant?")) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id); const { data: owners } = await db.from("staff_users").select("phone, staff_name, full_name").eq("business_id", id).eq("role", "OWNER"); for (const o of (owners || new Array())) { await notifyUserEvent(suspend ? "DEACTIVATED" : "REACTIVATED", o.phone, o.staff_name || o.full_name, "OWNER", b ? b.business_name : "Business", ""); } toast(suspend ? "Suspended" : "Activated!"); await renderSuperAdmin(); } finally { saBusy = false; } }
+
