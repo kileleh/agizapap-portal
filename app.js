@@ -23,7 +23,8 @@ function forceLogout(reason) { store.removeItem("agizapap_user"); alert(reason |
 
 async function notifyUserEvent(event, phone, name, role, bizName, pin) {
   const norm = normalizeKePhone(phone) || phone;
-  try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, phone: norm, name, role, business_name: bizName, pin: pin || "", portal_url: location.origin + location.pathname }) }); } catch (e) {}
+  const senderId = (biz && biz.whatsapp_phone_id && !String(biz.whatsapp_phone_id).startsWith("PENDING_")) ? biz.whatsapp_phone_id : "";
+  try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, phone: norm, name, role, business_name: bizName, pin: pin || "", sender_phone_id: senderId, portal_url: location.origin + location.pathname }) }); } catch (e) {}
 }
 
 async function handleLogin() {
