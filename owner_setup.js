@@ -41,9 +41,15 @@ async function renderSettingsTab() {
   const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "Active";
   sub.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#cbd5e1;">' + (biz.billing_plan === "PER_ORDER" ? 'Per-Order Plan • <b>' + (biz.order_credits ?? 0) + ' credits</b> left' : 'Monthly Retainer • Valid until <b>' + exp + '</b>') + '</p>');
   root.appendChild(sub);
+
+  const pinCard = elCard("🔐 My Security (Change PIN)");
+  pinCard.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:8px;"><input id="myNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 Digit PIN" style="flex:1;" /><button onclick="changeMyPin()" class="btn-primary" style="width:38%;height:46px;">Update</button></div>');
+  root.appendChild(pinCard);
+
   const hrs = elCard("⏰ Operating Hours (EAT)");
   hrs.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><div style="flex:1;"><label class="fld-lbl">Opens</label><input id="bizOpenTime" type="time" value="' + (biz.opening_time || "07:00").slice(0,5) + '" /></div><div style="flex:1;"><label class="fld-lbl">Closes</label><input id="bizCloseTime" type="time" value="' + (biz.closing_time || "22:00").slice(0,5) + '" /></div></div><button onclick="saveHours()" id="saveHoursBtn" class="btn-primary">Save Operating Hours</button>');
   root.appendChild(hrs);
+
   const tog = elCard("⚙️ Business Feature Toggles");
   tog.appendChild(elRow('<span style="font-weight:600;">⏸️ Operations Paused</span>', '<button id="tog_is_open_now" onclick="toggleBizFlag(\'is_open_now\',' + isPaused + ')" class="btn-sm" style="background:' + (isPaused ? "#ef4444" : "#182136") + ';color:#fff;border:none;min-width:64px;height:36px;">' + (isPaused ? "ON" : "OFF") + '</button>'));
   [["dinein_pay_first", "💳 Pay First (" + onsiteLbl + ")"], ["enable_onsite", "🏠 Enable " + onsiteLbl + " / On-Site"], ["enable_pickup", "🛍️ Enable Pickup / Takeaway"], ["enable_delivery", "🛵 Enable Delivery Mode"], ["enable_item_pairing", "🍟 Enable Add-On Pairing"], ["enable_item_images", "🖼️ Enable Catalog Photos"], ["track_inventory_qty", "📦 Track Live Stock Qty"]].forEach(([col, label]) => {
@@ -51,12 +57,13 @@ async function renderSettingsTab() {
     tog.appendChild(elRow('<span style="font-weight:600;">' + label + '</span>', '<button id="tog_' + col + '" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="btn-sm" style="background:' + (isOn ? "#10b981" : "#182136") + ';color:#fff;border:none;min-width:64px;height:36px;">' + (isOn ? "ON" : "OFF") + '</button>'));
   });
   root.appendChild(tog);
+
   const stf = elCard("👥 Staff & Riders (" + cachedStaff.length + ")");
-  stf.insertAdjacentHTML("beforeend", '<input id="stName" placeholder="Title / Name (e.g. Head Chef, Rider 1)" /><div style="display:flex;gap:8px;"><input id="stPhone" type="tel" placeholder="Phone (07...)" style="flex:1;" /><select id="stRole" style="width:36%;"><option value="STAFF">STAFF</option><option value="RIDER">RIDER</option></select></div><input id="stPin" maxlength="6" placeholder="4-Digit Login PIN" /><button onclick="addStaffMember()" class="btn-primary">Add Team Member</button>');
+  stf.insertAdjacentHTML("beforeend", '<input id="stName" placeholder="Title / Name (e.g. Head Chef, Rider 1)" /><div style="display:flex;gap:8px;"><input id="stPhone" type="tel" placeholder="Phone (07...)" style="flex:1;" /><select id="stRole" style="width:36%;"><option value="STAFF">STAFF</option><option value="RIDER">RIDER</option></select></div><button onclick="addStaffMember()" class="btn-primary">Add Member & Auto-Generate PIN</button>');
   cachedStaff.forEach(u => {
     const act = u.is_active !== false;
-    const btn = u.role !== "OWNER" ? '<button onclick="toggleStaffActive(\'' + u.user_id + '\',' + (!act) + ')" class="btn-sm" style="background:' + (act ? "#065f46" : "#7f1d1d") + ';color:#fff;border:none;">' + (act ? "Active" : "Disabled") + '</button>' : '';
-    stf.appendChild(elRow('<div><b>' + (u.staff_name || u.full_name) + '</b> <span class="badge">' + u.role + '</span><div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + u.phone + ' • PIN: ' + (u.staff_pin || u.pin_code) + '</div></div>', btn));
+    const btns = u.role !== "OWNER" ? '<div style="display:flex;gap:6px;"><button onclick="resetStaffPin(\'' + u.user_id + '\')" class="btn-sm">🔄 PIN</button><button onclick="toggleStaffActive(\'' + u.user_id + '\',' + (!act) + ')" class="btn-sm" style="background:' + (act ? "#065f46" : "#7f1d1d") + ';color:#fff;border:none;">' + (act ? "Active" : "Disabled") + '</button></div>' : '';
+    stf.appendChild(elRow('<div><b>' + (u.staff_name || u.full_name) + '</b> <span class="badge">' + u.role + '</span><div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + u.phone + ' • PIN: ' + (u.staff_pin || u.pin_code) + '</div></div>', btns));
   });
   root.appendChild(stf);
 }
