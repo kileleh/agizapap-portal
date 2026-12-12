@@ -4,6 +4,16 @@ const store = window["local" + "Storage"];
 let db = null, user = null, biz = {}, orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 
+function normalizeKePhone(raw) {
+  const s = String(raw || "").replace(/[\s\-()]/g, "");
+  if (!/^\+?\d+$/.test(s)) return null;
+  const d = s.startsWith("+") ? s.slice(1) : s;
+  if (/^0[17]\d{8}$/.test(d)) return "254" + d.slice(1);
+  if (/^254[17]\d{8}$/.test(d)) return d;
+  if (/^[17]\d{8}$/.test(d)) return "254" + d;
+  return null;
+}
+
 function toast(msg, err) {
   const el = document.getElementById("toast"); el.textContent = msg; el.style.background = err ? "#e11d48" : "#059669";
   el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3200);
@@ -12,13 +22,16 @@ function toast(msg, err) {
 function forceLogout(reason) { store.removeItem("agizapap_user"); alert(reason || "⛔ Session ended."); location.reload(); }
 
 async function notifyUserEvent(event, phone, name, role, bizName, pin) {
-  try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, phone, name, role, business_name: bizName, pin: pin || "", portal_url: location.origin + location.pathname }) }); } catch (e) {}
+  const norm = normalizeKePhone(phone) || phone;
+  try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, phone: norm, name, role, business_name: bizName, pin: pin || "", portal_url: location.origin + location.pathname }) }); } catch (e) {}
 }
 
 async function handleLogin() {
-  const phone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
-  if (!phone || !pin) return toast("Enter phone and PIN", true);
-  const { data, error } = await db.from("staff_users").select("*").eq("phone", phone).eq("is_active", true);
+  const rawPhone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
+  const norm = normalizeKePhone(rawPhone);
+  if (!norm || !pin) return toast("Enter a valid Kenyan phone (07.../254...) and PIN", true);
+  const local0 = "0" + norm.slice(3);
+  const { data, error } = await db.from("staff_users").select("*").in("phone", [norm, local0, "+" + norm]).eq("is_active", true);
   if (error) return toast(error.message, true);
   const match = (data || new Array()).find(u => u.staff_pin === pin || u.pin_code === pin);
   if (!match) return toast("Invalid phone, PIN, or inactive account", true);
