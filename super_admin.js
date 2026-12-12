@@ -37,7 +37,7 @@ async function saCreateBusiness() {
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
     const exp = new Date(Date.now() + 30 * 86400000).toISOString();
-    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_display_phone: waPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
+    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone || waPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
     if (error) return toast(error.message, true);
     const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: autoPin, pin_code: autoPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
     if (uErr.error) return toast(uErr.error.message, true);
