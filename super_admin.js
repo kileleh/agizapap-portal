@@ -1,54 +1,36 @@
-
 let saBusy = false, saBusinesses = new Array();
 
 async function renderSuperAdmin() {
-  const el = document.getElementById("tabSuperAdmin");
+  const root = document.getElementById("tabSuperAdmin"); root.innerHTML = "";
   const { data } = await db.from("businesses").select("*").order("created_at", { ascending: false });
   saBusinesses = data || new Array();
 
-  const onboardCard = `<div class="order-card">
-    <h3 style="font-size:17px;font-weight:700;margin-bottom:14px;">🚀 Onboard New Business</h3>
-    <label class="fld-lbl">Business Name</label><input id="saBizName" placeholder="e.g. Kilimani Grill & Lounge" />
-    <label class="fld-lbl">Industry Preset</label>
-    <select id="saPreset"><option value="FOOD">🍽️ Restaurant / Hotel</option><option value="SALON">💇 Salon / Barber</option><option value="RETAIL">🛒 Retail / Gas / Shop</option><option value="WASH">🚗 Car Wash / Bay</option></select>
-    <label class="fld-lbl">WhatsApp Phone Number ID</label><input id="saWaId" placeholder="Meta Phone ID (e.g. 1541932...)" />
-    <div style="display:flex;gap:8px;">
-      <div style="flex:1;"><label class="fld-lbl">Billing Plan</label><select id="saPlan"><option value="MONTHLY_RETAINER">Monthly Retainer</option><option value="PER_ORDER">Per-Order Credits</option></select></div>
-      <div style="width:36%;"><label class="fld-lbl">Fee / Credits</label><input id="saAmount" type="number" value="3500" /></div>
-    </div>
-    <label class="fld-lbl">Owner Title & Login</label>
-    <input id="saOwnerName" placeholder="Owner Title (e.g. General Manager)" />
-    <div style="display:flex;gap:8px;"><input id="saOwnerPhone" placeholder="Owner Phone (07...)" style="flex:1;" /><input id="saOwnerPin" maxlength="6" placeholder="PIN (1234)" style="width:35%;" /></div>
-    <button onclick="saCreateBusiness()" id="saCreateBtn" class="btn-primary">Create Merchant & Owner</button>
-  </div>`;
+  const ob = elCard("🚀 Onboard New Business");
+  ob.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Business Name</label><input id="saBizName" placeholder="e.g. ABC Electricals" /><label class="fld-lbl">Industry Preset</label><select id="saPreset"><option value="FOOD">🍽️ Restaurant / Hotel</option><option value="SALON">💇 Salon / Barber</option><option value="RETAIL">🛒 Retail / Gas / Shop</option><option value="WASH">🚗 Car Wash / Bay</option></select><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">WhatsApp Display Phone</label><input id="saWaPhone" type="tel" placeholder="254725208020" /></div><div style="flex:1;"><label class="fld-lbl">Meta Phone Number ID</label><input id="saWaId" placeholder="15419325689..." /></div></div><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Billing Plan</label><select id="saPlan"><option value="MONTHLY_RETAINER">Monthly Retainer</option><option value="PER_ORDER">Per-Order Credits</option></select></div><div style="width:36%;"><label class="fld-lbl">Fee / Credits</label><input id="saAmount" type="number" value="3500" /></div></div><label class="fld-lbl">Initial Owner Title & Phone (PIN auto-generated)</label><input id="saOwnerName" placeholder="Owner Title (e.g. Manager)" /><input id="saOwnerPhone" type="tel" placeholder="Owner Login Phone (07...)" /><button onclick="saCreateBusiness()" id="saCreateBtn" class="btn-primary">Create Merchant & Generate PIN</button>');
+  root.appendChild(ob);
 
-  const listHtml = saBusinesses.map(b => {
+  const listCard = elCard("🏢 Merchants & Subscriptions (" + saBusinesses.length + ")");
+  saBusinesses.forEach(b => {
     const isSusp = b.subscription_status === "SUSPENDED";
     const exp = b.subscription_expires_at ? new Date(b.subscription_expires_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
-    const planInfo = b.billing_plan === "PER_ORDER" ? `🎟️ Per-Order (${b.order_credits ?? 0} credits left)` : `📅 Monthly (Expires: ${exp})`;
-    const stBadge = isSusp ? `<span style="color:#fca5a5;background:rgba(239,68,68,0.18);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">SUSPENDED</span>` : `<span style="color:#10b981;background:rgba(16,185,129,0.18);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">${b.subscription_status || "ACTIVE"}</span>`;
-    return `<div class="order-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><b>${b.business_name}</b>${stBadge}</div>
-      <div style="font-size:12px;color:#38bdf8;margin-top:6px;">${planInfo}</div>
-      <div style="font-size:11px;color:#94a3b8;margin-top:3px;">WA ID: ${b.whatsapp_phone_id || "Not set"}</div>
-      <div class="action-row" style="margin-top:12px;">
-        <button onclick="saExtendSub('${b.business_id}', '${b.billing_plan}')" class="act-btn" style="background:#10b981;color:#fff;">${b.billing_plan === "PER_ORDER" ? "+100 Credits" : "+30 Days"}</button>
-        <button onclick="saToggleSuspend('${b.business_id}', ${!isSusp})" class="act-btn" style="background:${isSusp ? "#0ea5e9" : "#ef4444"};color:#fff;">${isSusp ? "Activate" : "Suspend"}</button>
-      </div>
-    </div>`;
-  }).join("");
-
-  el.innerHTML = onboardCard + `<div style="font-size:13px;font-weight:700;color:#94a3b8;margin:6px 0 12px;">🏢 Merchants & Subscriptions (${saBusinesses.length})</div>` + listHtml;
+    const planInfo = b.billing_plan === "PER_ORDER" ? "🎟️ " + (b.order_credits ?? 0) + " credits left" : "📅 Exp: " + exp;
+    const badge = isSusp ? '<span style="color:#fca5a5;background:rgba(239,68,68,0.18);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">SUSPENDED</span>' : '<span class="badge">' + (b.subscription_status || "ACTIVE") + '</span>';
+    const encN = encodeURIComponent(b.business_name);
+    const btns = '<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;"><button onclick="saExtendSub(\'' + b.business_id + '\',\'' + b.billing_plan + '\')" class="btn-sm" style="background:#10b981;color:#fff;border:none;">' + (b.billing_plan === "PER_ORDER" ? "+100 Credits" : "+30 Days") + '</button><button data-n="' + encN + '" onclick="saTransferOwner(\'' + b.business_id + '\',decodeURIComponent(this.dataset.n))" class="btn-sm">🔑 New Owner</button><button onclick="saToggleSuspend(\'' + b.business_id + '\',' + (!isSusp) + ')" class="btn-exit" style="height:32px;">' + (isSusp ? "Activate" : "Suspend") + '</button></div>';
+    listCard.appendChild(elRow('<div style="flex:1;"><b>' + b.business_name + '</b> ' + badge + '<div style="font-size:12px;color:#38bdf8;margin-top:4px;">' + planInfo + '</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">WA: ' + (b.whatsapp_display_phone || "-") + ' • ID: ' + (b.whatsapp_phone_id || "Pending") + '</div></div>', btns));
+  });
+  root.appendChild(listCard);
 }
 
 async function saCreateBusiness() {
   if (saBusy) return;
-  const name = document.getElementById("saBizName").value.trim(), waId = document.getElementById("saWaId").value.trim();
+  const name = document.getElementById("saBizName").value.trim(), waPhone = document.getElementById("saWaPhone").value.trim(), waId = document.getElementById("saWaId").value.trim();
   const plan = document.getElementById("saPlan").value, amt = Number(document.getElementById("saAmount").value) || 3500;
-  const oName = document.getElementById("saOwnerName").value.trim() || "Business Manager", oPhone = document.getElementById("saOwnerPhone").value.trim(), oPin = document.getElementById("saOwnerPin").value.trim();
-  if (!name || !oPhone || !oPin) return toast("Enter business name, owner phone & PIN", true);
-  if (saBusinesses.some(b => (b.business_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Business name already exists!", true);
+  const oName = document.getElementById("saOwnerName").value.trim() || "Business Manager", oPhone = document.getElementById("saOwnerPhone").value.trim();
+  if (!name || !waPhone || !oPhone) return toast("Enter business name, WhatsApp phone & owner phone", true);
+  if (saBusinesses.some(b => (b.business_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Business already exists!", true);
 
+  const autoPin = String(Math.floor(1000 + Math.random() * 9000));
   const presets = {
     FOOD: { catalog_noun: "Menu", order_noun: "Orders", resource_noun: "Table", onsite_label: "Dine-In", prep_action_label: "Start Cooking", complete_onsite_label: "Served & Complete" },
     SALON: { catalog_noun: "Services", order_noun: "Bookings", resource_noun: "Chair", onsite_label: "In-Shop", prep_action_label: "Start Service", complete_onsite_label: "Finish Session" },
@@ -60,36 +42,29 @@ async function saCreateBusiness() {
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
     const exp = new Date(Date.now() + 30 * 86400000).toISOString();
-    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_phone_id: waId || null, billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
+    const { data: newBiz, error } = await db.from("businesses").insert({ business_name: name, whatsapp_display_phone: waPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), billing_plan: plan, subscription_status: "ACTIVE", subscription_expires_at: exp, order_credits: plan === "PER_ORDER" ? amt : 0, monthly_fee_kes: plan === "MONTHLY_RETAINER" ? amt : 0, ui_labels: preset, is_open_now: true }).select().single();
     if (error) return toast(error.message, true);
-    const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: oPin, pin_code: oPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
-    if (uErr.error) return toast("Business created, but owner error: " + uErr.error.message, true);
-    toast("Merchant onboarded!"); await renderSuperAdmin();
-  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Owner"; } }
+    const uErr = await db.from("staff_users").insert({ business_id: newBiz.business_id, phone: oPhone, staff_pin: autoPin, pin_code: autoPin, staff_name: oName, full_name: oName, role: "OWNER", is_active: true });
+    if (uErr.error) return toast(uErr.error.message, true);
+    alert("✅ Merchant Created!\n\nBusiness: " + name + "\nOwner Phone: " + oPhone + "\nAuto-Generated PIN: " + autoPin + "\n\nShare these credentials with the Owner.");
+    await renderSuperAdmin();
+  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Generate PIN"; } }
 }
 
-async function saExtendSub(id, plan) {
-  if (saBusy) return; saBusy = true;
+async function saTransferOwner(bizId, bizName) {
+  if (saBusy) return;
+  const newName = prompt("Transfer '" + bizName + "' ownership.\nNew Owner Title / Name:", "General Manager"); if (!newName || !newName.trim()) return;
+  const newPhone = prompt("New Owner Login Phone (e.g. 07...):"); if (!newPhone || !newPhone.trim()) return;
+  const newPin = String(Math.floor(1000 + Math.random() * 9000));
+  saBusy = true;
   try {
-    const b = saBusinesses.find(x => x.business_id === id);
-    if (plan === "PER_ORDER") {
-      await db.from("businesses").update({ order_credits: (Number(b.order_credits) || 0) + 100, subscription_status: "ACTIVE" }).eq("business_id", id);
-      toast("+100 Order Credits added!");
-    } else {
-      const base = b.subscription_expires_at && new Date(b.subscription_expires_at) > new Date() ? new Date(b.subscription_expires_at) : new Date();
-      const nextExp = new Date(base.getTime() + 30 * 86400000).toISOString();
-      await db.from("businesses").update({ subscription_expires_at: nextExp, subscription_status: "ACTIVE" }).eq("business_id", id);
-      toast("Extended +30 Days!");
-    }
+    await db.from("staff_users").update({ is_active: false }).eq("business_id", bizId).eq("role", "OWNER");
+    const { error } = await db.from("staff_users").insert({ business_id: bizId, phone: newPhone.trim(), staff_pin: newPin, pin_code: newPin, staff_name: newName.trim(), full_name: newName.trim(), role: "OWNER", is_active: true });
+    if (error) return toast(error.message, true);
+    alert("🔑 Ownership Transferred!\n\nOld Owner access revoked.\nNew Owner Phone: " + newPhone.trim() + "\nNew Auto-PIN: " + newPin);
     await renderSuperAdmin();
   } finally { saBusy = false; }
 }
 
-async function saToggleSuspend(id, suspend) {
-  if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant's WhatsApp bot & portal?" : "Reactivate this merchant?")) return;
-  saBusy = true;
-  try {
-    await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id);
-    toast(suspend ? "Merchant suspended" : "Merchant activated!"); await renderSuperAdmin();
-  } finally { saBusy = false; }
-}
+async function saExtendSub(id, plan) { if (saBusy) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); if (plan === "PER_ORDER") { await db.from("businesses").update({ order_credits: (Number(b.order_credits) || 0) + 100, subscription_status: "ACTIVE" }).eq("business_id", id); toast("+100 Credits added!"); } else { const base = b.subscription_expires_at && new Date(b.subscription_expires_at) > new Date() ? new Date(b.subscription_expires_at) : new Date(); await db.from("businesses").update({ subscription_expires_at: new Date(base.getTime() + 30 * 86400000).toISOString(), subscription_status: "ACTIVE" }).eq("business_id", id); toast("Extended +30 Days!"); } await renderSuperAdmin(); } finally { saBusy = false; } }
+async function saToggleSuspend(id, suspend) { if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant?" : "Activate this merchant?")) return; saBusy = true; try { await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id); toast(suspend ? "Suspended" : "Activated!"); await renderSuperAdmin(); } finally { saBusy = false; } }
