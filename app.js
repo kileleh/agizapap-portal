@@ -38,6 +38,16 @@ async function startApp() {
   document.getElementById("roleBadge").textContent = user.role;
   const rawName = (user.full_name || user.staff_name || "").replace(/\s*\((owner|staff|rider)\)\s*$/i, "").trim();
   document.getElementById("staffSubtitle").textContent = rawName;
+
+  if (user.role === "SUPER_ADMIN") {
+    document.getElementById("bizTitle").textContent = "AgizaPap Platform HQ";
+    document.getElementById("navTabs").classList.add("hidden");
+    showTab("SuperAdmin");
+    if (typeof renderSuperAdmin === "function") await renderSuperAdmin();
+    return;
+  }
+
+  document.getElementById("navTabs").classList.remove("hidden");
   buildTabs();
   await loadAllData();
 
@@ -47,7 +57,7 @@ async function startApp() {
     .subscribe();
 
   if (syncTimer) clearInterval(syncTimer);
-  syncTimer = setInterval(() => { if (!document.hidden && user) loadOrders(); }, 15000);
+  syncTimer = setInterval(() => { if (!document.hidden && user && user.role !== "SUPER_ADMIN") loadOrders(); }, 15000);
 }
 
 function buildTabs() {
@@ -62,8 +72,9 @@ function buildTabs() {
 }
 
 function showTab(id) {
-  ["Orders", "Catalog", "Spots", "Settings"].forEach(t => {
-    document.getElementById("tab" + t).classList.toggle("hidden", t !== id);
+  ["Orders", "Catalog", "Spots", "Settings", "SuperAdmin"].forEach(t => {
+    const el = document.getElementById("tab" + t);
+    if (el) el.classList.toggle("hidden", t !== id);
     const b = document.getElementById("btn" + t);
     if (b) b.className = "tab-btn" + (t === id ? " active" : "");
   });
