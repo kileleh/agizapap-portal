@@ -42,8 +42,8 @@
     @media (min-width:820px) {
       header { padding:18px 24px; }
       .container { max-width:1040px; padding:24px; }
-      #ordersList, #tabSpots, #tabSettings { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; align-items:start; }
-      #ordersList .order-card, #tabSpots .order-card, #tabSettings .order-card { margin-bottom:0; }
+      #ordersList, #tabSpots, #tabSettings, #tabSuperAdmin { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; align-items:start; }
+      #ordersList .order-card, #tabSpots .order-card, #tabSettings .order-card, #tabSuperAdmin .order-card { margin-bottom:0; }
     }
   </style>
 </head>
@@ -100,7 +100,7 @@
   </div>
   <script>
     const v = Date.now();
-    ["app.js", "owner_catalog.js", "owner_setup.js", "super_admin.js"].forEach(src => {
+    ["app.js", "owner_catalog.js", "owner_setup.js", "owner_actions.js", "super_admin.js"].forEach(src => {
       const s = document.createElement("script"); s.src = src + "?v=" + v; s.async = false; document.body.appendChild(s);
     });
   </script>
