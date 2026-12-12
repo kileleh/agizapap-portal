@@ -1,17 +1,26 @@
-let saBusy = false, saSubTab = "LIST", saBusinesses = new Array();
+let saBusy = false, saSubTab = "LIST", saQuery = "", saBusinesses = new Array();
 
-function setSaSub(tab) { if (!saBusy) { saSubTab = tab; renderSuperAdmin(); } }
+function setSaSub(tab) { if (!saBusy) { saSubTab = tab; renderSuperAdmin(true); } }
+function copyText(txt) { if (navigator.clipboard) navigator.clipboard.writeText(txt); toast("Copied: " + txt); }
 
-async function renderSuperAdmin() {
+function filterSaCards(q) {
+  saQuery = q.toLowerCase().trim();
+  document.querySelectorAll(".sa-biz-card").forEach(c => {
+    c.style.display = !saQuery || c.dataset.search.includes(saQuery) ? "" : "none";
+  });
+}
+
+async function renderSuperAdmin(skipFetch) {
   const root = document.getElementById("tabSuperAdmin"); root.innerHTML = "";
-  const { data } = await db.from("businesses").select("*").order("created_at", { ascending: false });
-  saBusinesses = data || new Array();
+  if (!skipFetch) {
+    const { data } = await db.from("businesses").select("*").order("created_at", { ascending: false });
+    saBusinesses = data || new Array();
+  }
 
   const nav = document.createElement("div");
   nav.className = "sub-nav";
-  nav.style.gridColumn = "1 / -1";
-  nav.style.gridTemplateColumns = "repeat(2,1fr)";
-  nav.innerHTML = '<button onclick="setSaSub(\'LIST\')" class="tab-btn ' + (saSubTab === "LIST" ? "active" : "") + '">🏢 Merchants (' + saBusinesses.length + ')</button><button onclick="setSaSub(\'ADD\')" class="tab-btn ' + (saSubTab === "ADD" ? "active" : "") + '">🚀 Onboard New</button>';
+  nav.style.cssText = "grid-column:1 / -1;grid-template-columns:repeat(2,1fr);margin-bottom:12px;";
+  nav.innerHTML = '<button onclick="setSaSub(\'LIST\')" class="tab-btn ' + (saSubTab === "LIST" ? "active" : "") + '">🏢 Merchants (' + saBusinesses.length + ')</button><button onclick="setSaSub(\'ADD\')" class="tab-btn ' + (saSubTab === "ADD" ? "active" : "") + '">➕ Onboard New</button>';
   root.appendChild(nav);
 
   if (saSubTab === "ADD") {
@@ -21,14 +30,24 @@ async function renderSuperAdmin() {
     return;
   }
 
+  const sWrap = document.createElement("div");
+  sWrap.style.cssText = "grid-column:1 / -1;margin-bottom:4px;";
+  sWrap.innerHTML = '<input id="saSearchInput" type="search" value="' + saQuery + '" oninput="filterSaCards(this.value)" placeholder="🔍  Search merchants by name or phone..." style="margin-bottom:10px;background:#0e1422;border:1px solid #28354d;" />';
+  root.appendChild(sWrap);
+
   saBusinesses.forEach(b => {
-    const isSusp = b.subscription_status === "SUSPENDED";
-    const exp = b.subscription_expires_at ? new Date(b.subscription_expires_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
-    const planInfo = b.billing_plan === "PER_ORDER" ? "🎟️ " + (b.order_credits ?? 0) + " credits left" : "📅 Exp: " + exp;
-    const badge = isSusp ? '<span style="color:#fca5a5;background:rgba(239,68,68,0.18);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">SUSPENDED</span>' : '<span class="badge">' + (b.subscription_status || "ACTIVE") + '</span>';
+    const st = (b.subscription_status || "ACTIVE").toUpperCase(), isSusp = st === "SUSPENDED", isTrial = st === "TRIAL";
+    const badgeStyle = isSusp ? "color:#fca5a5;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);" : isTrial ? "color:#fbbf24;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);" : "color:#10b981;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);";
+    const exp = b.subscription_expires_at ? new Date(b.subscription_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
+    const planLine = b.billing_plan === "PER_ORDER" ? "🎟️ Credits: <b>" + (b.order_credits ?? 0) + " left</b>" : "📅 Expires: <b>" + exp + "</b>";
+    const fullId = String(b.whatsapp_phone_id || ""), shortId = fullId.length > 6 ? "..." + fullId.slice(-6) : (fullId || "Pending");
+    const copyHtml = fullId && !fullId.startsWith("PENDING_") ? '<span onclick="copyText(\'' + fullId + '\')" style="background:#182136;border:1px solid #28354d;padding:2px 7px;border-radius:6px;font-size:11px;color:#94a3b8;cursor:pointer;margin-left:6px;">ID: ' + shortId + ' 📋</span>' : '<span style="color:#64748b;font-size:11px;margin-left:6px;">ID: Pending</span>';
     const encN = encodeURIComponent(b.business_name);
-    const card = elCard(b.business_name);
-    card.insertAdjacentHTML("beforeend", '<div style="margin-bottom:10px;">' + badge + ' <span style="font-size:12px;color:#38bdf8;margin-left:6px;">' + planInfo + '</span><div style="font-size:11px;color:#94a3b8;margin-top:6px;">WA: ' + (b.whatsapp_display_phone || "-") + ' • ID: ' + (b.whatsapp_phone_id || "Pending") + '</div></div><div class="action-row"><button onclick="saExtendSub(\'' + b.business_id + '\',\'' + b.billing_plan + '\')" class="act-btn" style="background:#10b981;color:#fff;">' + (b.billing_plan === "PER_ORDER" ? "+100 Credits" : "+30 Days") + '</button><button data-n="' + encN + '" onclick="saTransferOwner(\'' + b.business_id + '\',decodeURIComponent(this.dataset.n))" class="act-btn" style="background:#182136;color:#f8fafc;border:1px solid #28354d;">🔑 New Owner</button><button onclick="saToggleSuspend(\'' + b.business_id + '\',' + (!isSusp) + ')" class="act-btn" style="background:' + (isSusp ? "#0ea5e9" : "#ef4444") + ';color:#fff;">' + (isSusp ? "Activate" : "Suspend") + '</button></div>');
+    const card = document.createElement("div");
+    card.className = "order-card sa-biz-card";
+    card.dataset.search = ((b.business_name || "") + " " + (b.whatsapp_display_phone || "") + " " + (b.manager_phone || "")).toLowerCase();
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b style="font-size:16px;">' + b.business_name + '</b><span style="' + badgeStyle + 'font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>📞 ' + (b.whatsapp_display_phone || "-") + '</span>' + copyHtml + '</div><div style="font-size:13px;color:#cbd5e1;margin-top:10px;">' + planLine + '</div><div class="action-row" style="margin-top:14px;"><button onclick="saExtendSub(\'' + b.business_id + '\',\'' + b.billing_plan + '\')" class="act-btn" style="background:rgba(16,185,129,0.1);color:#10b981;border:1px solid rgba(16,185,129,0.4);">' + (b.billing_plan === "PER_ORDER" ? "+ 100 Credits" : "+ 30 Days") + '</button><button data-n="' + encN + '" onclick="saTransferOwner(\'' + b.business_id + '\',decodeURIComponent(this.dataset.n))" class="act-btn" style="background:#182136;color:#f8fafc;border:1px solid #28354d;">🔑 Owner</button><button onclick="saToggleSuspend(\'' + b.business_id + '\',' + (!isSusp) + ')" class="act-btn" style="background:' + (isSusp ? "rgba(14,165,233,0.12);color:#38bdf8;border:1px solid rgba(14,165,233,0.4);" : "rgba(239,68,68,0.1);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);") + '">' + (isSusp ? "✓ Activate" : "⊘ Suspend") + '</button></div>';
     root.appendChild(card);
   });
+  if (saQuery) filterSaCards(saQuery);
 }
