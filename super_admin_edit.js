@@ -2,45 +2,60 @@ function openSaEditModal(bizId) {
   const b = saBusinesses.find(x => x.business_id === bizId); if (!b) return;
   const host = document.getElementById("saEditModal");
   const waVal = String(b.whatsapp_phone_id || "").startsWith("PENDING_") ? "" : (b.whatsapp_phone_id || "");
-  host.innerHTML = '<div class="card" style="max-width:400px;padding:20px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:700;">✏️ Edit Merchant</h3><button onclick="closeSaEditModal()" class="btn-exit" style="padding:6px 10px;">✕</button></div><input type="hidden" id="editBizId" /><label class="fld-lbl">Business Name</label><input id="editBizName" type="text" /><label class="fld-lbl">Meta Phone Number ID</label><input id="editBizWaId" type="text" placeholder="15419325689..." /><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Billing Plan</label><select id="editBizPlan" onchange="updateEditPlanLabels()"><option value="MONTHLY_RETAINER">Retainer (Mo/Yr)</option><option value="PER_ORDER">Per-Order Credits</option><option value="COMMISSION">% Commission</option></select></div><div style="width:38%;"><label id="editRateLbl" class="fld-lbl">Monthly Fee</label><input id="editBizRate" type="number" /></div></div><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Credits / Wallet (KES)</label><input id="editBizCredits" type="number" /></div><div style="flex:1;"><label class="fld-lbl">Add Retainer Days</label><input id="editBizAddDays" type="number" value="0" /></div></div><button onclick="saveSaBusinessEdit()" id="saveEditBizBtn" class="btn-primary">Save Merchant Changes</button></div>';
+  const pkgOpts = saPackages.map(p => '<option value="' + p.package_id + '"' + (p.package_id === b.package_id ? " selected" : "") + '>' + p.package_name + ' (' + (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order" : p.billing_plan === "COMMISSION" ? p.rate_kes + "%" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo") + ')</option>').join("");
+  host.innerHTML = '<div class="card" style="max-width:400px;padding:20px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:700;">📦 Assign Package & Edit</h3><button onclick="closeSaEditModal()" class="btn-exit" style="padding:6px 10px;">✕</button></div><input type="hidden" id="editBizId" /><label class="fld-lbl">Business Name</label><input id="editBizName" type="text" /><label class="fld-lbl">Meta Phone Number ID</label><input id="editBizWaId" type="text" placeholder="15419325689..." /><label class="fld-lbl">Agreed Subscription Package</label><select id="editBizPkg">' + pkgOpts + '</select><button onclick="saveSaBusinessEdit()" id="saveEditBizBtn" class="btn-primary">Apply Package & Save</button></div>';
   document.getElementById("editBizId").value = b.business_id;
   document.getElementById("editBizName").value = b.business_name || "";
   document.getElementById("editBizWaId").value = waVal;
-  document.getElementById("editBizPlan").value = b.billing_plan || "MONTHLY_RETAINER";
-  document.getElementById("editBizCredits").value = Number(b.order_credits || 0);
-  updateEditPlanLabels(b);
   host.classList.remove("hidden");
 }
 
 function closeSaEditModal() { document.getElementById("saEditModal").classList.add("hidden"); }
 
-function updateEditPlanLabels(b) {
-  const p = document.getElementById("editBizPlan").value, lblEl = document.getElementById("editRateLbl"), rateEl = document.getElementById("editBizRate");
-  if (p === "PER_ORDER") { lblEl.textContent = "KES / Order"; if (b) rateEl.value = b.per_order_fee_kes || 20; }
-  else if (p === "COMMISSION") { lblEl.textContent = "Commission %"; if (b) rateEl.value = b.commission_pct || 5; }
-  else { lblEl.textContent = "Monthly Fee"; if (b) rateEl.value = b.monthly_fee_kes || 3500; }
-}
-
 async function saveSaBusinessEdit() {
   if (saBusy) return;
   const id = document.getElementById("editBizId").value, name = document.getElementById("editBizName").value.trim(), waId = document.getElementById("editBizWaId").value.trim();
-  const plan = document.getElementById("editBizPlan").value, rate = Number(document.getElementById("editBizRate").value) || 0;
-  const credits = Number(document.getElementById("editBizCredits").value) || 0, addDays = Number(document.getElementById("editBizAddDays").value) || 0;
+  const pkgId = document.getElementById("editBizPkg").value;
   if (!name) return toast("Enter business name", true);
-  const b = saBusinesses.find(x => x.business_id === id);
-  const patch = { business_name: name, billing_plan: plan, order_credits: credits, subscription_status: "ACTIVE" };
+  const pkg = saPackages.find(p => p.package_id === pkgId);
+  const patch = { business_name: name, ...buildPayloadFromPackage(pkg) };
   if (waId) patch.whatsapp_phone_id = waId;
-  if (plan === "PER_ORDER") patch.per_order_fee_kes = rate || 20;
-  else if (plan === "COMMISSION") patch.commission_pct = rate || 5;
-  else patch.monthly_fee_kes = rate || 3500;
-  if (addDays > 0) {
-    const base = b && b.subscription_expires_at && new Date(b.subscription_expires_at) > new Date() ? new Date(b.subscription_expires_at).getTime() : Date.now();
-    patch.subscription_expires_at = new Date(base + addDays * 86400000).toISOString();
-  }
   saBusy = true; const btn = document.getElementById("saveEditBizBtn"); if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
   try {
     const { error } = await db.from("businesses").update(patch).eq("business_id", id);
     if (error) return toast(error.message, true);
-    toast("✅ Merchant updated!"); closeSaEditModal(); await renderSuperAdmin();
-  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Save Merchant Changes"; } }
+    toast("✅ Package assigned!"); closeSaEditModal(); await renderSuperAdmin();
+  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Apply Package & Save"; } }
+}
+
+function renderPackagesSubTab(root) {
+  const c = elCard("➕ Create Subscription Package");
+  c.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Package Name</label><input id="pkgName" placeholder="e.g. Gold Hotel Retainer" /><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Billing Model</label><select id="pkgPlan"><option value="MONTHLY_RETAINER">Retainer (Mo/Yr)</option><option value="PER_ORDER">Per-Order Credits</option><option value="COMMISSION">% Commission</option></select></div><div style="width:36%;"><label class="fld-lbl">Rate / %</label><input id="pkgRate" type="number" value="3500" /></div></div><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Yearly Fee (Retainer)</label><input id="pkgAnnual" type="number" placeholder="Optional (10x mo)" /></div><div style="flex:1;"><label class="fld-lbl">Starter Days / Credits</label><input id="pkgUnits" type="number" value="30" /></div></div><button onclick="createSaPackage()" class="btn-primary">Save Package</button>');
+  root.appendChild(c);
+
+  const listCard = elCard("📦 Available Packages (" + saPackages.length + ")");
+  saPackages.forEach(p => {
+    const desc = p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order • Starts w/ " + p.initial_units + " credits" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% per order • Starts w/ KES " + p.initial_units : "KES " + Number(p.rate_kes).toLocaleString() + "/mo • " + p.initial_units + " days";
+    listCard.appendChild(elRow('<div><b>' + p.package_name + '</b><div style="font-size:12px;color:#38bdf8;margin-top:2px;">' + desc + '</div></div>', '<button onclick="deleteSaPackage(\'' + p.package_id + '\')" class="btn-exit" style="height:32px;">Remove</button>'));
+  });
+  root.appendChild(listCard);
+}
+
+async function createSaPackage() {
+  if (saBusy) return;
+  const name = document.getElementById("pkgName").value.trim(), plan = document.getElementById("pkgPlan").value;
+  const rate = Number(document.getElementById("pkgRate").value) || 0, annual = Number(document.getElementById("pkgAnnual").value) || null, units = Number(document.getElementById("pkgUnits").value) || 0;
+  if (!name || rate <= 0) return toast("Enter package name and rate", true);
+  saBusy = true;
+  try {
+    const { error } = await db.from("subscription_packages").insert({ package_name: name, billing_plan: plan, rate_kes: rate, annual_fee_kes: annual, initial_units: units });
+    if (error) return toast(error.message, true);
+    toast("✅ Package created!"); await renderSuperAdmin();
+  } finally { saBusy = false; }
+}
+
+async function deleteSaPackage(id) {
+  if (saBusy || !window.confirm("⚠️ Remove this package?")) return;
+  saBusy = true;
+  try { await db.from("subscription_packages").delete().eq("package_id", id); toast("Removed"); await renderSuperAdmin(); } finally { saBusy = false; }
 }
