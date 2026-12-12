@@ -38,4 +38,3 @@ nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 1
   #ordersList, #tabSpots, #tabSettings, #tabSuperAdmin { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; align-items:start; }
   #ordersList .order-card, #tabSpots .order-card, #tabSettings .order-card, #tabSuperAdmin .order-card { margin-bottom:0; }
 }
-
