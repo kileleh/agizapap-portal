@@ -79,13 +79,14 @@ async function removeZone(idx, name) {
 
 function renderSettingsTab() {
   const el = document.getElementById("tabSettings");
+  const isPaused = biz.is_open_now === false;
   const toggles = [
-    ["is_open_now", "🟢 Shop Open Now (Panic Switch)"], ["dinein_pay_first", "💳 Pay First Before Preparing (On-Site)"],
+    ["dinein_pay_first", "💳 Pay First Before Preparing (On-Site)"],
     ["enable_onsite", "🏠 Enable On-Site / Table Ordering"], ["enable_pickup", "🛍️ Enable Pickup / Takeaway"],
     ["enable_delivery", "🛵 Enable Delivery Mode"], ["enable_item_pairing", "🍟 Enable Add-On / Item Pairing"],
     ["enable_item_images", "🖼️ Enable Catalog Photos"], ["track_inventory_qty", "📦 Track Live Stock Quantities"]
   ];
-  el.innerHTML = `<div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:10px;">⏰ Operating Hours (EAT)</h3><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Opens</label><input id="bizOpenTime" type="time" value="${(biz.opening_time || "07:00").slice(0,5)}" /></div><div style="flex:1;"><label class="fld-lbl">Closes</label><input id="bizCloseTime" type="time" value="${(biz.closing_time || "22:00").slice(0,5)}" /></div></div><button onclick="saveHours()" id="saveHoursBtn" class="btn-primary">Save Operating Hours</button></div><div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">⚙️ Business Feature Toggles</h3>${toggles.map(([col, label]) => {
+  el.innerHTML = `<div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:10px;">⏰ Operating Hours (EAT)</h3><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Opens</label><input id="bizOpenTime" type="time" value="${(biz.opening_time || "07:00").slice(0,5)}" /></div><div style="flex:1;"><label class="fld-lbl">Closes</label><input id="bizCloseTime" type="time" value="${(biz.closing_time || "22:00").slice(0,5)}" /></div></div><button onclick="saveHours()" id="saveHoursBtn" class="btn-primary">Save Operating Hours</button></div><div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">⚙️ Business Feature Toggles</h3><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1f293d;"><span style="font-size:13px;font-weight:600;">⏸️ Operations Paused</span><button id="tog_is_open_now" onclick="toggleBizFlag('is_open_now', ${isPaused})" class="btn-sm" style="background:${isPaused ? "#ef4444" : "#182136"};color:#fff;border:none;min-width:62px;">${isPaused ? "ON" : "OFF"}</button></div>${toggles.map(([col, label]) => {
     const isOn = col === "track_inventory_qty" ? biz[col] === true : biz[col] !== false;
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1f293d;"><span style="font-size:13px;font-weight:600;">${label}</span><button id="tog_${col}" onclick="toggleBizFlag('${col}', ${!isOn})" class="btn-sm" style="background:${isOn ? "#10b981" : "#182136"};color:#fff;border:none;min-width:62px;">${isOn ? "ON" : "OFF"}</button></div>`;
   }).join("")}</div>`;
@@ -115,6 +116,8 @@ async function toggleBizFlag(col, val) {
   try {
     const { error } = await db.from("businesses").update({ [col]: val }).eq("business_id", biz.business_id);
     if (error) return toast(error.message, true);
-    biz[col] = val; toast("Saved!"); buildTabs(); await renderSpotsTab();
+    biz[col] = val;
+    toast(col === "is_open_now" ? (val ? "Operations resumed!" : "⏸️ Operations paused!") : "Saved!");
+    buildTabs(); await renderSpotsTab();
   } finally { togglingBusy = false; renderSettingsTab(); }
 }
