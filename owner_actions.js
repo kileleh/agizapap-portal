@@ -11,8 +11,60 @@ async function deleteSpot(id, label) { if (togglingBusy || !window.confirm("⚠�
 async function addZone() { if (togglingBusy) return; const name = document.getElementById("zoneName").value.trim(), fee = Number(document.getElementById("zoneFee").value) || 0; if (!name) return toast("Enter zone name", true); const zones = Array.isArray(biz.delivery_zones) ? biz.delivery_zones.slice() : new Array(); if (zones.some(z => (z.name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Zone exists!", true); togglingBusy = true; try { zones.push({ id: "Z" + Date.now(), name: name, fee_kes: fee }); await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id); biz.delivery_zones = zones; toast("Zone added!"); await renderSpotsTab(); } finally { togglingBusy = false; } }
 async function editZone(idx) { if (togglingBusy) return; const zones = Array.isArray(biz.delivery_zones) ? biz.delivery_zones.slice() : new Array(), t = zones.at(idx); if (!t) return; const n = prompt("Zone name:", t.name); if (!n || !n.trim()) return; const f = prompt("Fee (KES):", t.fee_kes); if (f === null) return; togglingBusy = true; try { zones.splice(idx, 1, { ...t, name: n.trim(), fee_kes: Number(f) || 0 }); await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id); biz.delivery_zones = zones; toast("Updated!"); await renderSpotsTab(); } finally { togglingBusy = false; } }
 async function removeZone(idx, name) { if (togglingBusy || !window.confirm("⚠️ Remove zone '" + name + "'?")) return; togglingBusy = true; try { const zones = (Array.isArray(biz.delivery_zones) ? biz.delivery_zones.slice() : new Array()).filter((_, i) => i !== idx); await db.from("businesses").update({ delivery_zones: zones }).eq("business_id", biz.business_id); biz.delivery_zones = zones; toast("Removed"); await renderSpotsTab(); } finally { togglingBusy = false; } }
-async function addStaffMember() { if (togglingBusy) return; const name = document.getElementById("stName").value.trim(), phone = document.getElementById("stPhone").value.trim(), role = document.getElementById("stRole").value, pin = document.getElementById("stPin").value.trim(); if (!name || !phone || !pin) return toast("Enter title, phone and PIN", true); if (cachedStaff.some(u => (u.phone || "").trim() === phone)) return toast("⚠️ Phone registered!", true); togglingBusy = true; try { const { error } = await db.from("staff_users").insert({ business_id: biz.business_id, phone: phone, staff_pin: pin, pin_code: pin, staff_name: name, full_name: name, role: role, is_active: true }); if (error) return toast(error.message, true); toast("Added!"); await renderSettingsTab(); } finally { togglingBusy = false; } }
-async function toggleStaffActive(uid, active) { if (togglingBusy) return; togglingBusy = true; try { await db.from("staff_users").update({ is_active: active }).eq("user_id", uid); toast(active ? "Enabled" : "Revoked"); await renderSettingsTab(); } finally { togglingBusy = false; } }
+
+async function addStaffMember() {
+  if (togglingBusy) return;
+  const name = document.getElementById("stName").value.trim(), phone = document.getElementById("stPhone").value.trim(), role = document.getElementById("stRole").value;
+  if (!name || !phone) return toast("Enter title and phone", true);
+  if (cachedStaff.some(u => (u.phone || "").trim() === phone)) return toast("⚠️ Phone registered!", true);
+  const autoPin = String(Math.floor(1000 + Math.random() * 9000));
+  togglingBusy = true;
+  try {
+    const { error } = await db.from("staff_users").insert({ business_id: biz.business_id, phone: phone, staff_pin: autoPin, pin_code: autoPin, staff_name: name, full_name: name, role: role, is_active: true });
+    if (error) return toast(error.message, true);
+    await notifyUserEvent("CREATED", phone, name, role, biz.business_name, autoPin);
+    alert("✅ Team Member Added!\n\nName: " + name + "\nPhone: " + phone + "\nAuto-PIN: " + autoPin);
+    await renderSettingsTab();
+  } finally { togglingBusy = false; }
+}
+
+async function toggleStaffActive(uid, active) {
+  if (togglingBusy) return;
+  const u = cachedStaff.find(x => x.user_id === uid); if (!u) return;
+  togglingBusy = true;
+  try {
+    await db.from("staff_users").update({ is_active: active }).eq("user_id", uid);
+    await notifyUserEvent(active ? "REACTIVATED" : "DEACTIVATED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, "");
+    toast(active ? "Reactivated & notified!" : "Deactivated & logged out!");
+    await renderSettingsTab();
+  } finally { togglingBusy = false; }
+}
+
+async function resetStaffPin(uid) {
+  if (togglingBusy) return;
+  const u = cachedStaff.find(x => x.user_id === uid); if (!u) return;
+  const newPin = String(Math.floor(1000 + Math.random() * 9000));
+  togglingBusy = true;
+  try {
+    await db.from("staff_users").update({ staff_pin: newPin, pin_code: newPin }).eq("user_id", uid);
+    await notifyUserEvent("PIN_CHANGED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, newPin);
+    alert("🔄 PIN Reset!\n\nUser: " + (u.staff_name || u.full_name) + "\nNew PIN: " + newPin);
+    await renderSettingsTab();
+  } finally { togglingBusy = false; }
+}
+
+async function changeMyPin() {
+  if (togglingBusy) return;
+  const np = document.getElementById("myNewPin").value.trim();
+  if (!/^\d{4,6}$/.test(np)) return toast("Enter 4 to 6 digits", true);
+  togglingBusy = true;
+  try {
+    await db.from("staff_users").update({ staff_pin: np, pin_code: np }).eq("user_id", user.user_id);
+    user.staff_pin = np; user.pin_code = np; store.setItem("agizapap_user", JSON.stringify(user));
+    await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz.business_name, np);
+    document.getElementById("myNewPin").value = ""; toast("PIN updated & WhatsApp sent!");
+  } finally { togglingBusy = false; }
+}
+
 async function saveHours() { if (togglingBusy) return; const o = document.getElementById("bizOpenTime").value || "07:00", c = document.getElementById("bizCloseTime").value || "22:00", btn = document.getElementById("saveHoursBtn"); togglingBusy = true; if (btn) { btn.disabled = true; btn.textContent = "Saving..."; } try { const { error } = await db.from("businesses").update({ opening_time: o, closing_time: c }).eq("business_id", biz.business_id); if (error) return toast(error.message, true); biz.opening_time = o; biz.closing_time = c; toast("Hours saved (" + o + " – " + c + ")"); } finally { togglingBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Save Operating Hours"; } } }
 async function toggleBizFlag(col, val) { if (togglingBusy) return toast("⏳ Saving...", true); if (!val && ["enable_onsite", "enable_pickup", "enable_delivery"].includes(col)) { const next = { enable_onsite: biz.enable_onsite !== false, enable_pickup: biz.enable_pickup !== false, enable_delivery: biz.enable_delivery !== false, [col]: false }; if (!next.enable_onsite && !next.enable_pickup && !next.enable_delivery) return toast("⚠️ Keep at least one mode ON!", true); } togglingBusy = true; document.querySelectorAll("#tabSettings button").forEach(b => { b.disabled = true; b.style.opacity = "0.55"; }); const b = document.getElementById("tog_" + col); if (b) b.textContent = "..."; try { const { error } = await db.from("businesses").update({ [col]: val }).eq("business_id", biz.business_id); if (error) return toast(error.message, true); biz[col] = val; toast(col === "is_open_now" ? (val ? "Resumed!" : "⏸️ Paused!") : "Saved!"); buildTabs(); await renderSpotsTab(); } finally { togglingBusy = false; renderSettingsTab(); } }
-
