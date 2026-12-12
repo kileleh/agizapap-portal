@@ -28,25 +28,25 @@ async function addStaffMember() {
   } finally { togglingBusy = false; }
 }
 
-async function toggleStaffActive(uid, active) {
+async function toggleStaffActive(phone, active) {
   if (togglingBusy) return;
-  const u = cachedStaff.find(x => x.user_id === uid); if (!u) return;
+  const u = cachedStaff.find(x => x.phone === phone); if (!u) return;
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ is_active: active }).eq("user_id", uid);
+    await db.from("staff_users").update({ is_active: active }).eq("phone", phone);
     await notifyUserEvent(active ? "REACTIVATED" : "DEACTIVATED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, "");
     toast(active ? "Reactivated & notified!" : "Deactivated & logged out!");
     await renderSettingsTab();
   } finally { togglingBusy = false; }
 }
 
-async function resetStaffPin(uid) {
+async function resetStaffPin(phone) {
   if (togglingBusy) return;
-  const u = cachedStaff.find(x => x.user_id === uid); if (!u) return;
+  const u = cachedStaff.find(x => x.phone === phone); if (!u) return;
   const newPin = String(Math.floor(1000 + Math.random() * 9000));
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ staff_pin: newPin, pin_code: newPin }).eq("user_id", uid);
+    await db.from("staff_users").update({ staff_pin: newPin, pin_code: newPin }).eq("phone", phone);
     await notifyUserEvent("PIN_CHANGED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, newPin);
     alert("🔄 PIN Reset!\n\nUser: " + (u.staff_name || u.full_name) + "\nNew PIN: " + newPin);
     await renderSettingsTab();
@@ -59,7 +59,7 @@ async function changeMyPin() {
   if (!/^\d{4,6}$/.test(np)) return toast("Enter 4 to 6 digits", true);
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ staff_pin: np, pin_code: np }).eq("user_id", user.user_id);
+    await db.from("staff_users").update({ staff_pin: np, pin_code: np }).eq("phone", user.phone);
     user.staff_pin = np; user.pin_code = np; store.setItem("agizapap_user", JSON.stringify(user));
     await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz.business_name, np);
     document.getElementById("myNewPin").value = ""; toast("PIN updated & WhatsApp sent!");
