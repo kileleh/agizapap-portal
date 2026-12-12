@@ -34,12 +34,25 @@ async function renderSpotsTab() {
 
 async function renderSettingsTab() {
   const root = document.getElementById("tabSettings"); root.innerHTML = "";
-  const isPaused = biz.is_open_now === false, onsiteLbl = lbl("onsite_label", "Dine-In");
+  const isPaused = biz.is_open_now === false, onsiteLbl = lbl("onsite_label", "Dine-In"), plan = biz.billing_plan || "MONTHLY_RETAINER";
   const { data } = await db.from("staff_users").select("*").eq("business_id", biz.business_id).neq("role", "SUPER_ADMIN").order("created_at");
   cachedStaff = data || new Array();
+
   const sub = elCard("💎 AgizaPap Subscription (" + (biz.subscription_status || "ACTIVE") + ")");
-  const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "Active";
-  sub.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#cbd5e1;">' + (biz.billing_plan === "PER_ORDER" ? 'Per-Order Plan • <b>' + (biz.order_credits ?? 0) + ' credits</b> left' : 'Monthly Retainer • Valid until <b>' + exp + '</b>') + '</p>');
+  const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Active";
+  const moFee = Number(biz.monthly_fee_kes || 3500), yrFee = Number(biz.annual_fee_kes || moFee * 10), ordRate = Number(biz.per_order_fee_kes || 20);
+  let balHtml = "", payHtml = "";
+  if (plan === "PER_ORDER") {
+    balHtml = '🎟️ Remaining Balance: <b>' + (biz.order_credits ?? 0) + ' order credits</b> (KES ' + ordRate + '/order)';
+    payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="50">50 Credits (KES ' + (50 * ordRate).toLocaleString() + ')</option><option value="100" selected>100 Credits (KES ' + (100 * ordRate).toLocaleString() + ')</option><option value="250">250 Credits (KES ' + (250 * ordRate).toLocaleString() + ')</option><option value="500">500 Credits (KES ' + (500 * ordRate).toLocaleString() + ')</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn" style="flex:0 0 44%;background:#10b981;color:#fff;height:46px;">📲 M-Pesa Top-Up</button></div>';
+  } else if (plan === "COMMISSION") {
+    balHtml = '💼 Commission Wallet: <b>KES ' + Number(biz.order_credits || 0).toLocaleString() + '</b> (' + (biz.commission_pct || 0) + '% per paid order)';
+    payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="500">Load KES 500</option><option value="1000" selected>Load KES 1,000</option><option value="2500">Load KES 2,500</option><option value="5000">Load KES 5,000</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn" style="flex:0 0 44%;background:#10b981;color:#fff;height:46px;">📲 M-Pesa Top-Up</button></div>';
+  } else {
+    balHtml = '📅 Active Until: <b>' + exp + '</b>';
+    payHtml = '<div class="action-row" style="margin-top:12px;"><button onclick="initiateBillingTopup(30,' + moFee + ')" class="act-btn" style="background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.4);">📲 +30 Days (KES ' + moFee.toLocaleString() + ')</button><button onclick="initiateBillingTopup(365,' + yrFee + ')" class="act-btn" style="background:#10b981;color:#fff;">🌟 +365 Days (KES ' + yrFee.toLocaleString() + ')</button></div>';
+  }
+  sub.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#cbd5e1;">' + balHtml + '</p>' + payHtml);
   root.appendChild(sub);
 
   const pinCard = elCard("🔐 My Security (Change PIN)");
