@@ -73,11 +73,29 @@ function wireEvents() {
   document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
   document.getElementById("fltDELIVERED").onclick = () => setFilter("DELIVERED");
   const sInp = document.getElementById("orderStartDate"), eInp = document.getElementById("orderEndDate"), clrBtn = document.getElementById("clearDateBtn");
-  const syncDates = () => { startDate = sInp.value; endDate = eInp.value; clrBtn.textContent = startDate || endDate ? "All" : "Today"; loadOrders(); };
-  sInp.value = startDate; eInp.value = endDate;
-  sInp.onchange = () => { if (eInp.value && sInp.value > eInp.value) eInp.value = sInp.value; syncDates(); };
-  eInp.onchange = () => { if (sInp.value && eInp.value < sInp.value) sInp.value = eInp.value; syncDates(); };
-  clrBtn.onclick = () => { const hasFilter = Boolean(startDate || endDate); sInp.value = hasFilter ? "" : eatDateStr(); eInp.value = hasFilter ? "" : eatDateStr(); syncDates(); };
+  const applyBounds = () => {
+    const today = eatDateStr();
+    sInp.max = eInp.value && eInp.value < today ? eInp.value : today;
+    eInp.max = today;
+    eInp.min = sInp.value || "";
+  };
+  const syncDates = () => {
+    const today = eatDateStr();
+    if (sInp.value && sInp.value > today) { sInp.value = today; toast("⚠️ Future dates are not allowed", true); }
+    if (eInp.value && eInp.value > today) { eInp.value = today; toast("⚠️ Future dates are not allowed", true); }
+    if (sInp.value && eInp.value && sInp.value > eInp.value) {
+      toast("⚠️ Start date must be on or before end date", true);
+      sInp.value = startDate || eInp.value;
+    }
+    startDate = sInp.value; endDate = eInp.value;
+    applyBounds();
+    clrBtn.textContent = startDate || endDate ? "All" : "Today";
+    loadOrders();
+  };
+  sInp.value = startDate; eInp.value = endDate; applyBounds();
+  sInp.onchange = syncDates;
+  eInp.onchange = syncDates;
+  clrBtn.onclick = () => { const hasFilter = Boolean(startDate || endDate); const t = eatDateStr(); sInp.value = hasFilter ? "" : t; eInp.value = hasFilter ? "" : t; syncDates(); };
   document.getElementById("cancelPinBtn").onclick = closePin;
   document.getElementById("submitPinBtn").onclick = submitPin;
   const saved = store.getItem("agizapap_user");
