@@ -1,3 +1,7 @@
+const eatDateStr = iso => new Date(iso || Date.now()).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+const fmtOrderTime = iso => new Date(iso).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
+let orderDate = eatDateStr();
+
 function buildTabs() {
   const tabs = new Array({ id: "Orders", label: "📋 " + lbl("order_noun", "Orders") });
   if (user.role === "OWNER") {
@@ -11,7 +15,21 @@ function buildTabs() {
 
 function showTab(id) { ["Orders", "Catalog", "Spots", "Settings", "SuperAdmin"].forEach(t => { const el = document.getElementById("tab" + t); if (el) el.classList.toggle("hidden", t !== id); const b = document.getElementById("btn" + t); if (b) b.className = "tab-btn" + (t === id ? " active" : ""); }); }
 async function loadAllData() { const res = await db.from("businesses").select("*").eq("business_id", user.business_id).single(); if (res.data) { biz = res.data; document.getElementById("bizTitle").textContent = biz.business_name; await verifyActiveSession(); } buildTabs(); await loadOrders(); if (user.role === "OWNER" && typeof renderOwner === "function") await renderOwner(); }
-async function loadOrders() { const res = await db.from("orders").select("*").eq("business_id", user.business_id).order("created_at", { ascending: false }).limit(50); orders = res.data || new Array(); renderOrders(); }
+
+async function loadOrders() {
+  let q = db.from("orders").select("*").eq("business_id", user.business_id).order("created_at", { ascending: false });
+  if (orderDate) {
+    const start = new Date(orderDate + "T00:00:00+03:00").toISOString();
+    const end = new Date(orderDate + "T23:59:59.999+03:00").toISOString();
+    q = q.gte("created_at", start).lte("created_at", end).limit(100);
+  } else {
+    q = q.limit(60);
+  }
+  const res = await q;
+  orders = res.data || new Array();
+  renderOrders();
+}
+
 function setFilter(f) { filter = f; ["ACTIVE", "UNPAID", "DELIVERED"].forEach(k => { document.getElementById("flt" + k).className = "tab-btn" + (k === f ? " active" : ""); }); renderOrders(); }
 
 function renderOrders() {
@@ -36,8 +54,8 @@ function renderOrders() {
       }
       if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += '<button onclick="openPin(\'' + o.order_id + '\',\'' + o.order_number + '\',\'' + (o.delivery_pin || "") + '\')" class="act-btn" style="background:#6366f1;color:#fff;">🔐 Verify PIN</button>';
     }
-    return '<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#' + o.order_number + ' <small style="color:#94a3b8;">(' + s + ')</small></span><span style="color:#10b981;font-weight:800;">KES ' + o.total_kes + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:6px;">' + where + ' • +' + o.customer_phone + '</div><div class="items-box">' + items.map(i => '<div>• <b>' + i.qty + 'x</b> ' + i.item_name + '</div>').join("") + '</div>' + rateHtml + (btns ? '<div class="action-row">' + btns + '</div>' : '') + '</div>';
-  }).join("") : '<div style="text-align:center;padding:40px;color:#64748b;">No records found</div>';
+    return '<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#' + o.order_number + ' <small style="color:#94a3b8;">(' + s + ')</small></span><span style="color:#10b981;font-weight:800;">KES ' + o.total_kes + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:6px;">🕒 ' + fmtOrderTime(o.created_at) + ' • ' + where + ' • +' + o.customer_phone + '</div><div class="items-box">' + items.map(i => '<div>• <b>' + i.qty + 'x</b> ' + i.item_name + '</div>').join("") + '</div>' + rateHtml + (btns ? '<div class="action-row">' + btns + '</div>' : '') + '</div>';
+  }).join("") : '<div style="text-align:center;padding:40px;color:#64748b;">No orders for ' + (orderDate || "selected range") + '</div>';
 }
 
 async function setStatus(id, st) {
@@ -58,6 +76,10 @@ function wireEvents() {
   document.getElementById("fltACTIVE").onclick = () => setFilter("ACTIVE");
   document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
   document.getElementById("fltDELIVERED").onclick = () => setFilter("DELIVERED");
+  const dateInp = document.getElementById("orderDateFilter"), clrBtn = document.getElementById("clearDateBtn");
+  dateInp.value = orderDate;
+  dateInp.onchange = () => { orderDate = dateInp.value; clrBtn.textContent = orderDate ? "All" : "Today"; loadOrders(); };
+  clrBtn.onclick = () => { orderDate = orderDate ? "" : eatDateStr(); dateInp.value = orderDate; clrBtn.textContent = orderDate ? "All" : "Today"; loadOrders(); };
   document.getElementById("cancelPinBtn").onclick = closePin;
   document.getElementById("submitPinBtn").onclick = submitPin;
   const saved = store.getItem("agizapap_user");
