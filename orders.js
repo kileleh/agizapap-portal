@@ -1,6 +1,6 @@
 const eatDateStr = iso => new Date(iso || Date.now()).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
 const fmtOrderTime = iso => new Date(iso).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
-let orderDate = eatDateStr();
+let startDate = eatDateStr(), endDate = eatDateStr();
 
 function buildTabs() {
   const tabs = new Array({ id: "Orders", label: "📋 " + lbl("order_noun", "Orders") });
@@ -18,13 +18,9 @@ async function loadAllData() { const res = await db.from("businesses").select("*
 
 async function loadOrders() {
   let q = db.from("orders").select("*").eq("business_id", user.business_id).order("created_at", { ascending: false });
-  if (orderDate) {
-    const start = new Date(orderDate + "T00:00:00+03:00").toISOString();
-    const end = new Date(orderDate + "T23:59:59.999+03:00").toISOString();
-    q = q.gte("created_at", start).lte("created_at", end).limit(100);
-  } else {
-    q = q.limit(60);
-  }
+  if (startDate) q = q.gte("created_at", new Date(startDate + "T00:00:00+03:00").toISOString());
+  if (endDate) q = q.lte("created_at", new Date(endDate + "T23:59:59.999+03:00").toISOString());
+  q = q.limit(startDate || endDate ? 200 : 60);
   const res = await q;
   orders = res.data || new Array();
   renderOrders();
@@ -55,7 +51,7 @@ function renderOrders() {
       if (o.order_type !== "ON_SITE" && ["READY", "OUT_FOR_DELIVERY"].includes(s)) btns += '<button onclick="openPin(\'' + o.order_id + '\',\'' + o.order_number + '\',\'' + (o.delivery_pin || "") + '\')" class="act-btn" style="background:#6366f1;color:#fff;">🔐 Verify PIN</button>';
     }
     return '<div class="order-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:800;">#' + o.order_number + ' <small style="color:#94a3b8;">(' + s + ')</small></span><span style="color:#10b981;font-weight:800;">KES ' + o.total_kes + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:6px;">🕒 ' + fmtOrderTime(o.created_at) + ' • ' + where + ' • +' + o.customer_phone + '</div><div class="items-box">' + items.map(i => '<div>• <b>' + i.qty + 'x</b> ' + i.item_name + '</div>').join("") + '</div>' + rateHtml + (btns ? '<div class="action-row">' + btns + '</div>' : '') + '</div>';
-  }).join("") : '<div style="text-align:center;padding:40px;color:#64748b;">No orders for ' + (orderDate || "selected range") + '</div>';
+  }).join("") : '<div style="text-align:center;padding:40px;color:#64748b;">No orders for ' + (startDate || endDate ? (startDate || "...") + " → " + (endDate || "...") : "selected range") + '</div>';
 }
 
 async function setStatus(id, st) {
@@ -76,10 +72,12 @@ function wireEvents() {
   document.getElementById("fltACTIVE").onclick = () => setFilter("ACTIVE");
   document.getElementById("fltUNPAID").onclick = () => setFilter("UNPAID");
   document.getElementById("fltDELIVERED").onclick = () => setFilter("DELIVERED");
-  const dateInp = document.getElementById("orderDateFilter"), clrBtn = document.getElementById("clearDateBtn");
-  dateInp.value = orderDate;
-  dateInp.onchange = () => { orderDate = dateInp.value; clrBtn.textContent = orderDate ? "All" : "Today"; loadOrders(); };
-  clrBtn.onclick = () => { orderDate = orderDate ? "" : eatDateStr(); dateInp.value = orderDate; clrBtn.textContent = orderDate ? "All" : "Today"; loadOrders(); };
+  const sInp = document.getElementById("orderStartDate"), eInp = document.getElementById("orderEndDate"), clrBtn = document.getElementById("clearDateBtn");
+  const syncDates = () => { startDate = sInp.value; endDate = eInp.value; clrBtn.textContent = startDate || endDate ? "All" : "Today"; loadOrders(); };
+  sInp.value = startDate; eInp.value = endDate;
+  sInp.onchange = () => { if (eInp.value && sInp.value > eInp.value) eInp.value = sInp.value; syncDates(); };
+  eInp.onchange = () => { if (sInp.value && eInp.value < sInp.value) sInp.value = eInp.value; syncDates(); };
+  clrBtn.onclick = () => { const hasFilter = Boolean(startDate || endDate); sInp.value = hasFilter ? "" : eatDateStr(); eInp.value = hasFilter ? "" : eatDateStr(); syncDates(); };
   document.getElementById("cancelPinBtn").onclick = closePin;
   document.getElementById("submitPinBtn").onclick = submitPin;
   const saved = store.getItem("agizapap_user");
