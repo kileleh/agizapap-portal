@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="style.css?v=35" />
+  <link rel="stylesheet" href="style.css?v=40" />
 </head>
 <body>
   <div id="toast" class="hidden"></div>
@@ -17,7 +17,7 @@
       <label class="fld-lbl">Staff PIN</label>
       <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing:4px;" />
       <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
-      <div class="hint">Owner: 0700000001 (1234) • Staff: 0700000002 (2222) • Rider: 0700000003 (3333)</div>
+      <div class="hint">Sign in with your registered mobile number and staff PIN.</div>
     </div>
   </div>
   <div id="appScreen" class="hidden" style="padding-bottom:80px;">
@@ -34,7 +34,14 @@
     </header>
     <nav id="navTabs"></nav>
     <main id="tabOrders" class="container">
-      <div class="filter-row"><div style="display:flex;gap:6px;"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div><span id="countBadge" style="font-size:12px;color:var(--sub);">0</span></div>
+      <div class="filter-row" style="flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+          <input id="orderDateFilter" type="date" style="height:34px;width:auto;margin:0;padding:0 10px;font-size:12px;border-radius:8px;color-scheme:dark;" />
+          <button id="clearDateBtn" class="btn-sm" style="height:34px;padding:0 9px;font-size:11px;">All</button>
+          <span id="countBadge" style="font-size:12px;color:var(--sub);">0</span>
+        </div>
+      </div>
       <div id="ordersList"></div>
     </main>
     <section id="tabCatalog" class="container hidden"></section>
