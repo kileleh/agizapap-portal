@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="style.css?v=40" />
+  <link rel="stylesheet" href="style.css?v=42" />
 </head>
 <body>
   <div id="toast" class="hidden"></div>
@@ -36,8 +36,10 @@
     <main id="tabOrders" class="container">
       <div class="filter-row" style="flex-wrap:wrap;gap:8px;">
         <div style="display:flex;gap:6px;"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div>
-        <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
-          <input id="orderDateFilter" type="date" style="height:34px;width:auto;margin:0;padding:0 10px;font-size:12px;border-radius:8px;color-scheme:dark;" />
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto;">
+          <input id="orderStartDate" type="date" title="Start Date" style="height:34px;width:auto;margin:0;padding:0 8px;font-size:12px;border-radius:8px;color-scheme:dark;" />
+          <span style="color:var(--mut);font-size:12px;">→</span>
+          <input id="orderEndDate" type="date" title="End Date" style="height:34px;width:auto;margin:0;padding:0 8px;font-size:12px;border-radius:8px;color-scheme:dark;" />
           <button id="clearDateBtn" class="btn-sm" style="height:34px;padding:0 9px;font-size:11px;">All</button>
           <span id="countBadge" style="font-size:12px;color:var(--sub);">0</span>
         </div>
