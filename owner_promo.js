@@ -14,13 +14,13 @@ async function setItemPromo(itemId, basePrice) {
 }
 
 function getNormalizedBands() {
-  const maxBase = Math.max(0.5, Number(biz.max_delivery_km ?? 5));
-  const raw = Array.isArray(biz.delivery_bands) && biz.delivery_bands.length ? biz.delivery_bands.slice() : [{ from_km: 0, to_km: maxBase, fee_kes: 0 }];
-  const clean = [{ from_km: 0, to_km: maxBase, fee_kes: Number(raw[0].fee_kes || 0) }];
-  let cursor = maxBase;
-  for (let i = 1; i < raw.length; i++) {
-    const span = Math.max(0.5, Number(raw[i].to_km) - Number(raw[i].from_km) || 5);
-    const nextTo = Number((cursor + span).toFixed(2));
+  const maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
+  const raw = Array.isArray(biz.delivery_bands) ? biz.delivery_bands.slice() : [];
+  const clean = [];
+  let cursor = 0;
+  for (let i = 0; i < raw.length && cursor < maxCap; i++) {
+    const span = Math.max(0.5, Number(raw[i].to_km) - Number(raw[i].from_km) || 1);
+    const nextTo = Math.min(maxCap, Number((cursor + span).toFixed(2)));
     clean.push({ from_km: cursor, to_km: nextTo, fee_kes: Number(raw[i].fee_kes || 0) });
     cursor = nextTo;
   }
@@ -30,22 +30,25 @@ function getNormalizedBands() {
 function saveShopGpsAndMaxKm() {
   if (!navigator.geolocation) return toast("GPS not supported on this device", true);
   navigator.geolocation.getCurrentPosition(async pos => {
-    const maxKm = Math.max(0.5, Number(document.getElementById("delivMaxKm").value) || 5);
+    const maxKm = Math.max(0.5, Number(document.getElementById("delivMaxKm").value) || 10);
     biz.max_delivery_km = maxKm;
     const bands = getNormalizedBands();
     const patch = { shop_lat: pos.coords.latitude, shop_lng: pos.coords.longitude, max_delivery_km: maxKm, delivery_bands: bands };
     const { error } = await db.from("businesses").update(patch).eq("business_id", biz.business_id);
     if (error) return toast(error.message, true);
-    Object.assign(biz, patch); toast("✅ Shop GPS & " + maxKm + " km base zone saved!"); renderSpotsTab();
+    Object.assign(biz, patch); toast("✅ Shop GPS & " + maxKm + " km max radius saved!"); renderSpotsTab();
   }, () => toast("⚠️ Enable Location/GPS permission", true), { enableHighAccuracy: true });
 }
 
 async function addDistanceBand() {
+  const maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
   const bands = getNormalizedBands();
-  const lockedFrom = Number(bands.at(-1).to_km);
+  const lockedFrom = bands.length ? Number(bands.at(-1).to_km) : 0;
+  if (lockedFrom >= maxCap) return toast("⚠️ Already reached max delivery limit (" + maxCap + " km)", true);
   const toKm = Number(document.getElementById("bandToKm").value);
   const fee = Math.max(0, Number(document.getElementById("bandFeeKes").value) || 0);
   if (isNaN(toKm) || toKm <= lockedFrom) return toast("⚠️ End km must be greater than " + lockedFrom + " km", true);
+  if (toKm > maxCap) return toast("⚠️ End km cannot exceed max delivery distance (" + maxCap + " km)", true);
   bands.push({ from_km: lockedFrom, to_km: toKm, fee_kes: fee });
   const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
   if (error) return toast(error.message, true);
@@ -64,7 +67,6 @@ async function editBandFee(idx) {
 }
 
 async function removeDistanceBand(idx) {
-  if (idx <= 0) return toast("⚠️ Base 0 km tier cannot be removed", true);
   const raw = getNormalizedBands().filter((_, i) => i !== idx);
   biz.delivery_bands = raw;
   const bands = getNormalizedBands();
