@@ -13,16 +13,64 @@ async function setItemPromo(itemId, basePrice) {
   toast("🔥 Offer set at KES " + promo + "!"); if (typeof renderCatalogTab === "function") renderCatalogTab();
 }
 
-function saveShopGpsAndRates() {
+function getNormalizedBands() {
+  const maxBase = Math.max(0.5, Number(biz.max_delivery_km ?? 5));
+  const raw = Array.isArray(biz.delivery_bands) && biz.delivery_bands.length ? biz.delivery_bands.slice() : [{ from_km: 0, to_km: maxBase, fee_kes: 0 }];
+  const clean = [{ from_km: 0, to_km: maxBase, fee_kes: Number(raw[0].fee_kes || 0) }];
+  let cursor = maxBase;
+  for (let i = 1; i < raw.length; i++) {
+    const span = Math.max(0.5, Number(raw[i].to_km) - Number(raw[i].from_km) || 5);
+    const nextTo = Number((cursor + span).toFixed(2));
+    clean.push({ from_km: cursor, to_km: nextTo, fee_kes: Number(raw[i].fee_kes || 0) });
+    cursor = nextTo;
+  }
+  return clean;
+}
+
+function saveShopGpsAndMaxKm() {
   if (!navigator.geolocation) return toast("GPS not supported on this device", true);
   navigator.geolocation.getCurrentPosition(async pos => {
-    const rate = Number(document.getElementById("delivRateKm").value) || 50;
-    const minFee = Number(document.getElementById("delivMinFee").value) || 100;
-    const patch = { shop_lat: pos.coords.latitude, shop_lng: pos.coords.longitude, rate_per_km: rate, min_delivery_fee: minFee };
+    const maxKm = Math.max(0.5, Number(document.getElementById("delivMaxKm").value) || 5);
+    biz.max_delivery_km = maxKm;
+    const bands = getNormalizedBands();
+    const patch = { shop_lat: pos.coords.latitude, shop_lng: pos.coords.longitude, max_delivery_km: maxKm, delivery_bands: bands };
     const { error } = await db.from("businesses").update(patch).eq("business_id", biz.business_id);
     if (error) return toast(error.message, true);
-    Object.assign(biz, patch); toast("✅ Shop GPS & per-km rates saved!"); renderSpotsTab();
+    Object.assign(biz, patch); toast("✅ Shop GPS & " + maxKm + " km base zone saved!"); renderSpotsTab();
   }, () => toast("⚠️ Enable Location/GPS permission", true), { enableHighAccuracy: true });
+}
+
+async function addDistanceBand() {
+  const bands = getNormalizedBands();
+  const lockedFrom = Number(bands.at(-1).to_km);
+  const toKm = Number(document.getElementById("bandToKm").value);
+  const fee = Math.max(0, Number(document.getElementById("bandFeeKes").value) || 0);
+  if (isNaN(toKm) || toKm <= lockedFrom) return toast("⚠️ End km must be greater than " + lockedFrom + " km", true);
+  bands.push({ from_km: lockedFrom, to_km: toKm, fee_kes: fee });
+  const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
+  if (error) return toast(error.message, true);
+  biz.delivery_bands = bands; toast("✅ Added " + lockedFrom + "–" + toKm + " km tier!"); renderSpotsTab();
+}
+
+async function editBandFee(idx) {
+  const bands = getNormalizedBands();
+  const b = bands[idx]; if (!b) return;
+  const raw = prompt("Fee (KES) for " + b.from_km + " km → " + b.to_km + " km:", b.fee_kes);
+  if (raw === null) return;
+  b.fee_kes = Math.max(0, Number(raw) || 0);
+  const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
+  if (error) return toast(error.message, true);
+  biz.delivery_bands = bands; toast("✅ Band price updated!"); renderSpotsTab();
+}
+
+async function removeDistanceBand(idx) {
+  if (idx <= 0) return toast("⚠️ Base 0 km tier cannot be removed", true);
+  const raw = getNormalizedBands().filter((_, i) => i !== idx);
+  biz.delivery_bands = raw;
+  const bands = getNormalizedBands();
+  const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
+  if (error) return toast(error.message, true);
+  biz.delivery_bands = bands; toast("Tier removed & distances realigned"); renderSpotsTab();
 }
 
 async function saveLoyaltyRates() {
