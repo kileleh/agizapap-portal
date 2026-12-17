@@ -16,15 +16,21 @@ async function setItemPromo(itemId, basePrice) {
 function getNormalizedBands() {
   const maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
   const raw = Array.isArray(biz.delivery_bands) ? biz.delivery_bands.slice() : [];
-  const clean = [];
-  let cursor = 0;
-  for (let i = 0; i < raw.length && cursor < maxCap; i++) {
-    const span = Math.max(0.5, Number(raw[i].to_km) - Number(raw[i].from_km) || 1);
-    const nextTo = Math.min(maxCap, Number((cursor + span).toFixed(2)));
-    clean.push({ from_km: cursor, to_km: nextTo, fee_kes: Number(raw[i].fee_kes || 0) });
-    cursor = nextTo;
+  const pts = raw
+    .map(b => ({ to_km: Number(b.to_km), fee_kes: Number(b.fee_kes || 0) }))
+    .filter(b => b.to_km > 0 && b.to_km <= maxCap)
+    .sort((a, b) => a.to_km - b.to_km);
+  const dedup = [];
+  for (const p of pts) {
+    if (dedup.length && dedup.at(-1).to_km === p.to_km) dedup.at(-1).fee_kes = p.fee_kes;
+    else dedup.push(p);
   }
-  return clean;
+  let cursor = 0;
+  return dedup.map(p => {
+    const band = { from_km: cursor, to_km: p.to_km, fee_kes: p.fee_kes };
+    cursor = p.to_km;
+    return band;
+  });
 }
 
 function saveShopGpsAndMaxKm() {
@@ -42,17 +48,17 @@ function saveShopGpsAndMaxKm() {
 
 async function addDistanceBand() {
   const maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
-  const bands = getNormalizedBands();
-  const lockedFrom = bands.length ? Number(bands.at(-1).to_km) : 0;
-  if (lockedFrom >= maxCap) return toast("⚠️ Already reached max delivery limit (" + maxCap + " km)", true);
   const toKm = Number(document.getElementById("bandToKm").value);
   const fee = Math.max(0, Number(document.getElementById("bandFeeKes").value) || 0);
-  if (isNaN(toKm) || toKm <= lockedFrom) return toast("⚠️ End km must be greater than " + lockedFrom + " km", true);
-  if (toKm > maxCap) return toast("⚠️ End km cannot exceed max delivery distance (" + maxCap + " km)", true);
-  bands.push({ from_km: lockedFrom, to_km: toKm, fee_kes: fee });
+  if (isNaN(toKm) || toKm <= 0) return toast("⚠️ Enter a valid distance greater than 0 km", true);
+  if (toKm > maxCap) return toast("⚠️ Distance cannot exceed max delivery limit (" + maxCap + " km)", true);
+  const raw = getNormalizedBands();
+  raw.push({ from_km: 0, to_km: toKm, fee_kes: fee });
+  biz.delivery_bands = raw;
+  const bands = getNormalizedBands();
   const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
   if (error) return toast(error.message, true);
-  biz.delivery_bands = bands; toast("✅ Added " + lockedFrom + "–" + toKm + " km tier!"); renderSpotsTab();
+  biz.delivery_bands = bands; toast("✅ Band up to " + toKm + " km saved & sorted!"); renderSpotsTab();
 }
 
 async function editBandFee(idx) {
@@ -72,7 +78,7 @@ async function removeDistanceBand(idx) {
   const bands = getNormalizedBands();
   const { error } = await db.from("businesses").update({ delivery_bands: bands }).eq("business_id", biz.business_id);
   if (error) return toast(error.message, true);
-  biz.delivery_bands = bands; toast("Tier removed & distances realigned"); renderSpotsTab();
+  biz.delivery_bands = bands; toast("Band removed & ranges merged"); renderSpotsTab();
 }
 
 async function saveLoyaltyRates() {
