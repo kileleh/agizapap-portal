@@ -14,25 +14,6 @@ function elRow(leftHtml, rightHtml) {
   r.innerHTML = leftHtml + rightHtml; return r;
 }
 
-async function renderSpotsTab() {
-  const root = document.getElementById("tabSpots"); root.innerHTML = "";
-  const hasOnsite = biz.enable_onsite !== false, hasDelivery = biz.enable_delivery !== false, resNoun = lbl("resource_noun", "Spot");
-  if (hasOnsite) {
-    const { data } = await db.from("business_spots").select("*").eq("business_id", biz.business_id).order("spot_code");
-    cachedSpots = data || new Array();
-    const c = elCard("🏠 Manage " + resNoun + "s");
-    c.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><input id="spotCode" placeholder="Code (T05)" style="width:35%;" /><input id="spotLabel" placeholder="Label (' + resNoun + ' 05)" style="flex:1;" /></div><input id="spotZone" placeholder="Area / Section" /><button onclick="addSpot()" class="btn-primary">Add ' + resNoun + '</button>');
-    cachedSpots.forEach(s => c.appendChild(elRow('<span><b>' + s.spot_label + '</b> <span style="color:#94a3b8;">(' + s.spot_code + ')</span></span>', '<button data-l="' + encodeURIComponent(s.spot_label) + '" onclick="deleteSpot(\'' + s.spot_id + '\',decodeURIComponent(this.dataset.l))" class="btn-exit">Remove</button>')));
-    root.appendChild(c);
-  }
-  if (hasDelivery) {
-    const gps = elCard("📍 Shop GPS & Per-Km Delivery Rate");
-    const pinStatus = biz.shop_lat ? '✅ Pinned (' + Number(biz.shop_lat).toFixed(4) + ', ' + Number(biz.shop_lng).toFixed(4) + ')' : '⚠️ Not pinned yet';
-    gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">' + pinStatus + '</p><div style="display:flex;gap:10px;"><div style="flex:1;"><label class="fld-lbl">KES / Km</label><input id="delivRateKm" type="number" value="' + (biz.rate_per_km || 50) + '" /></div><div style="flex:1;"><label class="fld-lbl">Min Fee (KES)</label><input id="delivMinFee" type="number" value="' + (biz.min_delivery_fee || 100) + '" /></div></div><button onclick="saveShopGpsAndRates()" class="btn-primary">📍 Pin My Shop Location & Save</button>');
-    root.appendChild(gps);
-  }
-}
-
 async function renderSettingsTab(skipFetch) {
   const root = document.getElementById("tabSettings"); root.innerHTML = "";
   const isPaused = biz.is_open_now === false, onsiteLbl = lbl("onsite_label", "Dine-In"), plan = biz.billing_plan || "MONTHLY_RETAINER";
@@ -71,10 +52,6 @@ async function renderSettingsTab(skipFetch) {
       tog.appendChild(elRow('<span style="font-weight:600;">' + label + '</span>', '<button id="tog_' + col + '" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="btn-sm" style="background:' + (isOn ? "#10b981" : "#182136") + ';color:#fff;border:none;min-width:64px;height:36px;">' + (isOn ? "ON" : "OFF") + '</button>'));
     });
     root.appendChild(tog);
-    if (biz.enable_loyalty === true) {
-      const loy = elCard("🎁 Loyalty Point Rules");
-      loy.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">KES per 1 Pt</label><input id="loyKesPerPt" type="number" value="' + (biz.loyalty_kes_per_point || 100) + '" /></div><div style="flex:1;"><label class="fld-lbl">1 Pt = KES</label><input id="loyPtVal" type="number" value="' + (biz.loyalty_point_value_kes || 1) + '" /></div><div style="flex:1;"><label class="fld-lbl">Min Redeem</label><input id="loyMinRed" type="number" value="' + (biz.loyalty_min_redeem || 50) + '" /></div></div><button onclick="saveLoyaltyRates()" class="btn-primary">Save Loyalty Rules</button>');
-      root.appendChild(loy);
-    }
+    if (typeof renderLoyaltyRulesCard === "function") renderLoyaltyRulesCard(root);
   } else if (typeof renderTeamSubTab === "function") { renderTeamSubTab(root); }
 }
