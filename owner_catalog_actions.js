@@ -1,58 +1,96 @@
-function togNewCat() {
-  document.getElementById("newItemCatCustom").classList.toggle("hidden", document.getElementById("newItemCatSelect").value !== "NEW_CAT");
+function previewSelectedFile(inp) {
+  const f = inp.files && inp.files[0];
+  const lbl = document.getElementById("photoPickLabel");
+  if (f && lbl) lbl.textContent = "Selected: " + f.name;
 }
 
-async function renCat(oldN) {
-  if (catBusy) return;
-  const n = prompt("Rename '" + oldN + "' to:", oldN);
-  if (!n || !n.trim()) return;
-  const clean = n.trim();
-  if (cachedItems.some(i => (i.category || "").trim().toLowerCase() === clean.toLowerCase() && (i.category || "").trim() !== oldN)) return toast("⚠️ Category already exists!", true);
-  catBusy = true;
-  try { await db.from("catalog_items").update({ category: clean }).eq("business_id", biz.business_id).eq("category", oldN); toast("Renamed!"); await renderCatalogTab(); } finally { catBusy = false; }
-}
+function startEditItem(id) { editItemId = id; setCatSub("ADD"); }
+function cancelEdit() { editItemId = null; setCatSub("ITEMS"); }
 
-async function delCat(c) {
-  if (catBusy || !window.confirm("⚠️ Delete category '" + c + "'? Items move to General.")) return;
-  catBusy = true;
-  try { await db.from("catalog_items").update({ category: "General" }).eq("business_id", biz.business_id).eq("category", c); toast("Removed"); await renderCatalogTab(); } finally { catBusy = false; }
-}
-
-async function delItem(id, name) {
-  if (catBusy || !window.confirm("⚠️ Permanently delete '" + name + "'?")) return;
-  catBusy = true;
-  try { await db.from("catalog_items").delete().eq("item_id", id); toast("Deleted"); await renderCatalogTab(); } finally { catBusy = false; }
-}
-
-async function togItem(id, v) {
-  if (catBusy) return toast("⏳ Saving previous change...", true);
-  catBusy = true;
-  const b = document.getElementById("itog_" + id);
-  if (b) { b.disabled = true; b.textContent = "..."; }
-  try { await db.from("catalog_items").update({ is_available: v }).eq("item_id", id); await renderCatalogTab(); } finally { catBusy = false; }
+async function uploadCatalogImage(file) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const path = biz.business_id + "/" + Date.now() + "." + ext;
+  const { error } = await db.storage.from("catalog-images").upload(path, file, { upsert: true });
+  if (error) throw new Error(error.message);
+  return db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
 }
 
 async function saveItem() {
-  if (catBusy) return;
-  const name = document.getElementById("newItemName").value.trim(), sel = document.getElementById("newItemCatSelect").value, customCat = document.getElementById("newItemCatCustom").value.trim();
-  const cat = sel === "NEW_CAT" ? (customCat || "General") : sel, price = Number(document.getElementById("newItemPrice").value) || 0;
-  const roleEl = document.getElementById("newItemRole"), stockEl = document.getElementById("newItemStock"), fileEl = document.getElementById("newItemFile");
-  if (!name || price <= 0) return toast("Enter name and price", true);
-  if (cachedItems.some(i => (i.item_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ '" + name + "' already exists!", true);
-  if (sel === "NEW_CAT" && customCat && cachedItems.some(i => (i.category || "").trim().toLowerCase() === customCat.toLowerCase())) return toast("⚠️ Category already exists!", true);
-  catBusy = true;
+  const name = document.getElementById("itemName").value.trim();
+  const cat = document.getElementById("itemCat").value.trim() || "General";
+  const price = Number(document.getElementById("itemPrice").value) || 0;
+  if (!name || price <= 0) return toast("Enter item name and valid price", true);
+
   const btn = document.getElementById("saveItemBtn");
   if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
   try {
-    let url = null;
-    if (fileEl && fileEl.files && fileEl.files.item(0)) {
-      const path = biz.business_id + "/" + Date.now() + ".jpg";
-      const up = await db.storage.from("catalog-images").upload(path, fileEl.files.item(0), { upsert: true });
-      if (up.error) return toast(up.error.message, true);
-      url = db.storage.from("catalog-images").getPublicUrl(path).data.publicUrl;
-    }
-    const { error } = await db.from("catalog_items").insert({ business_id: biz.business_id, item_name: name, category: cat, price_kes: price, item_role: roleEl ? roleEl.value : "MAIN", stock_qty: stockEl ? (Number(stockEl.value) || 0) : 100, image_url: url, show_image: Boolean(url), is_available: true });
+    let imgUrl = document.getElementById("itemImgUrl") ? document.getElementById("itemImgUrl").value.trim() : "";
+    const fileInp = document.getElementById("itemPhotoFile");
+    if (fileInp && fileInp.files && fileInp.files[0]) imgUrl = await uploadCatalogImage(fileInp.files[0]);
+
+    const pairEl = document.getElementById("itemPairGrp");
+    const stkEl = document.getElementById("itemStockQty");
+    const payload = {
+      business_id: biz.business_id,
+      item_name: name,
+      category_name: cat,
+      price_kes: price,
+      image_url: imgUrl || null,
+      pairing_group_id: pairEl && pairEl.value ? pairEl.value : null
+    };
+    if (stkEl) payload.stock_qty = Math.max(0, Number(stkEl.value) || 0);
+
+    const { error } = editItemId
+      ? await db.from("catalog_items").update(payload).eq("item_id", editItemId)
+      : await db.from("catalog_items").insert({ ...payload, is_available: true });
     if (error) return toast(error.message, true);
-    toast("Saved!"); catSubTab = "ITEMS"; await renderCatalogTab();
-  } finally { catBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Save"; } }
+
+    toast(editItemId ? "✅ Item updated!" : "✅ Item added!");
+    editItemId = null; catSubTab = "ITEMS"; await renderCatalogTab();
+  } catch (e) { toast("⚠️ " + e.message, true); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = "Save"; } }
+}
+
+async function toggleItemAvail(id, avail) {
+  await db.from("catalog_items").update({ is_available: avail }).eq("item_id", id);
+  toast(avail ? "Marked In Stock" : "Marked Out of Stock"); renderCatalogTab();
+}
+
+async function deleteItem(id, name) {
+  if (!window.confirm("Delete '" + name + "'?")) return;
+  await db.from("catalog_items").delete().eq("item_id", id);
+  toast("Deleted"); renderCatalogTab();
+}
+
+async function addPairingGroup() {
+  const name = document.getElementById("grpName").value.trim();
+  const req = document.getElementById("grpReq").value === "true";
+  if (!name) return toast("Enter subgroup name", true);
+  const { error } = await db.from("pairing_groups").insert({ business_id: biz.business_id, group_name: name, is_required: req, options: [] });
+  if (error) return toast(error.message, true);
+  toast("✅ Subgroup created!"); renderCatalogTab();
+}
+
+async function deleteGroup(id) {
+  if (!window.confirm("Delete this subgroup?")) return;
+  await db.from("pairing_groups").delete().eq("group_id", id);
+  toast("Subgroup deleted"); renderCatalogTab();
+}
+
+async function addGroupOption(gid) {
+  const name = document.getElementById("optN_" + gid).value.trim();
+  const price = Number(document.getElementById("optP_" + gid).value) || 0;
+  if (!name) return toast("Enter sub-item name", true);
+  const g = cachedGroups.find(x => x.group_id === gid); if (!g) return;
+  const opts = Array.isArray(g.options) ? g.options.slice() : [];
+  opts.push({ name, price_kes: price });
+  await db.from("pairing_groups").update({ options: opts }).eq("group_id", gid);
+  toast("✅ Option added!"); renderCatalogTab();
+}
+
+async function removeGroupOption(gid, idx) {
+  const g = cachedGroups.find(x => x.group_id === gid); if (!g) return;
+  const opts = (Array.isArray(g.options) ? g.options : []).filter((_, i) => i !== idx);
+  await db.from("pairing_groups").update({ options: opts }).eq("group_id", gid);
+  toast("Option removed"); renderCatalogTab();
 }
