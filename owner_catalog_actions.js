@@ -33,7 +33,7 @@ async function saveItem() {
     const payload = {
       business_id: biz.business_id,
       item_name: name,
-      category_name: cat,
+      category: cat,
       price_kes: price,
       image_url: imgUrl || null,
       pairing_group_id: pairEl && pairEl.value ? pairEl.value : null
