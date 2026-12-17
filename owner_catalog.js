@@ -1,55 +1,59 @@
-let catSubTab = "ADD", cachedItems = new Array(), catBusy = false;
+let cachedItems = new Array(), cachedGroups = new Array(), catSubTab = "ITEMS", editItemId = null;
+
+function setCatSub(tab) { catSubTab = tab; renderCatalogTab(true); }
+function openPhotoModal(title, url) { document.getElementById("imgModalTitle").textContent = title; document.getElementById("imgModalPreview").src = url; document.getElementById("imgModal").classList.remove("hidden"); }
+function closePhotoModal() { document.getElementById("imgModal").classList.add("hidden"); }
 
 async function renderOwner() {
-  await renderCatalogTab();
+  if (typeof renderCatalogTab === "function") await renderCatalogTab();
   if (typeof renderSpotsTab === "function") await renderSpotsTab();
   if (typeof renderSettingsTab === "function") await renderSettingsTab();
 }
 
-function setCatSub(sub) { if (!catBusy) { catSubTab = sub; renderCatalogTab(); } }
-
-function openPhotoModal(name, url) {
-  document.getElementById("imgModalTitle").textContent = name;
-  document.getElementById("imgModalPreview").src = url;
-  document.getElementById("imgModal").classList.remove("hidden");
-}
-
-function closePhotoModal() {
-  document.getElementById("imgModal").classList.add("hidden");
-  document.getElementById("imgModalPreview").src = "";
-}
-
-async function renderCatalogTab() {
-  const el = document.getElementById("tabCatalog"), catNoun = lbl("catalog_noun", "Catalog");
-  const showPair = biz.enable_item_pairing !== false, showImgs = biz.enable_item_images !== false, showStock = biz.track_inventory_qty === true;
-  const { data } = await db.from("catalog_items").select("*").eq("business_id", biz.business_id).order("created_at", { ascending: false });
-  cachedItems = data || new Array();
-  const list = cachedItems, cats = Array.from(new Set(list.map(i => (i.category || "").trim()).filter(Boolean)));
-  if (!cats.length) cats.push("General");
-
-  const subNav = '<div class="sub-nav"><button onclick="setCatSub(\'ADD\')" class="tab-btn ' + (catSubTab === "ADD" ? "active" : "") + '">➕ Add Item</button><button onclick="setCatSub(\'ITEMS\')" class="tab-btn ' + (catSubTab === "ITEMS" ? "active" : "") + '">📋 Items (' + list.length + ')</button><button onclick="setCatSub(\'CATS\')" class="tab-btn ' + (catSubTab === "CATS" ? "active" : "") + '">🗂️ Categories (' + cats.length + ')</button></div>';
-
-  let bodyHtml = "";
-  if (catSubTab === "ADD") {
-    const opts = cats.map(c => '<option value="' + c + '">' + c + '</option>').join("") + '<option value="NEW_CAT">+ New Category...</option>';
-    const pairHtml = showPair ? '<label class="fld-lbl">Item Type</label><select id="newItemRole"><option value="MAIN">Main Item</option><option value="ADDON">Add-On / Side</option></select>' : '';
-    const stockHtml = showStock ? '<label class="fld-lbl">Stock Qty</label><input id="newItemStock" type="number" placeholder="e.g. 25" />' : '';
-    const imgHtml = showImgs ? '<label class="fld-lbl">Item Photo</label><label for="newItemFile" class="upload-box"><div><div id="uploadTitle" style="font-size:13px;font-weight:600;">Upload Photo</div><div style="font-size:11px;color:#94a3b8;">PNG, JPG or WEBP</div></div><span style="font-size:18px;">📸</span></label><input id="newItemFile" type="file" accept="image/*" class="hidden" onchange="document.getElementById(\'uploadTitle\').textContent=this.files.item(0)?this.files.item(0).name:\'Upload Photo\'" />' : '';
-    bodyHtml = '<div class="order-card"><h3 style="font-size:17px;font-weight:700;margin-bottom:14px;">➕ Add New ' + catNoun + ' Item</h3><label class="fld-lbl">Item Name</label><input id="newItemName" type="text" placeholder="e.g., Classic Beef Burger" /><label class="fld-lbl">Category</label><select id="newItemCatSelect" onchange="togNewCat()">' + opts + '</select><input id="newItemCatCustom" class="hidden" type="text" placeholder="New Category Name" /><label class="fld-lbl">Price</label><div class="price-wrap"><span class="price-prefix">KES</span><input id="newItemPrice" type="number" placeholder="0" /></div>' + pairHtml + stockHtml + imgHtml + '<button onclick="saveItem()" id="saveItemBtn" class="btn-primary">Save to ' + catNoun + '</button></div>';
-  } else if (catSubTab === "CATS") {
-    bodyHtml = '<div class="order-card"><h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">🗂️ Manage Categories (' + cats.length + ')</h3>' + cats.map(c => {
-      const cnt = list.filter(i => (i.category || "General") === c).length, enc = encodeURIComponent(c);
-      const del = c !== "General" ? '<button data-c="' + enc + '" onclick="delCat(decodeURIComponent(this.dataset.c))" class="btn-exit">Delete</button>' : '';
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1f293d;"><span><b>📂 ' + c + '</b> <small style="color:#94a3b8;">(' + cnt + ')</small></span><div style="display:flex;gap:6px;"><button data-c="' + enc + '" onclick="renCat(decodeURIComponent(this.dataset.c))" class="btn-sm">Rename</button>' + del + '</div></div>';
-    }).join("") + '</div>';
-  } else {
-    bodyHtml = list.map(it => {
-      const bg = it.is_available !== false ? "#065f46" : "#7f1d1d", encN = encodeURIComponent(it.item_name), encU = it.image_url ? encodeURIComponent(it.image_url) : "";
-      const thumb = (showImgs && it.image_url) ? '<img src="' + it.image_url + '" data-n="' + encN + '" data-u="' + encU + '" onclick="openPhotoModal(decodeURIComponent(this.dataset.n),decodeURIComponent(this.dataset.u))" style="width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid #28354d;cursor:pointer;" />' : '<div style="width:48px;height:48px;border-radius:10px;background:#182136;display:flex;align-items:center;justify-content:center;font-size:18px;">🍽️</div>';
-      const pBtn = (showImgs && it.image_url) ? '<button data-n="' + encN + '" data-u="' + encU + '" onclick="openPhotoModal(decodeURIComponent(this.dataset.n),decodeURIComponent(this.dataset.u))" class="btn-sm" style="padding:4px 8px;font-size:11px;margin-top:4px;">🖼️ Preview</button>' : '';
-      const stk = showStock ? ' • Stock: ' + (it.stock_qty ?? 0) : '';
-      return '<div class="order-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex:1;">' + thumb + '<div><b>' + it.item_name + '</b><div style="font-size:12px;color:#38bdf8;">' + (it.category || "General") + ' • KES ' + it.price_kes + stk + '</div>' + pBtn + '</div></div><div style="display:flex;flex-direction:column;gap:6px;"><button id="itog_' + it.item_id + '" onclick="togItem(\'' + it.item_id + '\',' + (it.is_available === false) + ')" class="btn-sm" style="background:' + bg + ';color:#fff;border:none;">' + (it.is_available !== false ? "Active" : "Hidden") + '</button><button data-n="' + encN + '" onclick="delItem(\'' + it.item_id + '\',decodeURIComponent(this.dataset.n))" class="btn-exit">Delete</button></div></div>';
-    }).join("");
+async function renderCatalogTab(skipFetch) {
+  const root = document.getElementById("tabCatalog"); root.innerHTML = "";
+  const catNoun = lbl("catalog_noun", "Menu"), hasImg = biz.enable_item_images !== false, hasPair = biz.enable_item_pairing !== false, hasStock = biz.track_inventory_qty === true;
+  if (!skipFetch) {
+    const [iRes, gRes] = await Promise.all([db.from("catalog_items").select("*").eq("business_id", biz.business_id).order("category_name"), db.from("pairing_groups").select("*").eq("business_id", biz.business_id).order("group_name")]);
+    cachedItems = iRes.data || new Array(); cachedGroups = gRes.data || new Array();
   }
-  el.innerHTML = subNav + bodyHtml;
+
+  const nav = document.createElement("div"); nav.className = "sub-nav";
+  nav.innerHTML = '<button onclick="setCatSub(\'ITEMS\')" class="tab-btn ' + (catSubTab === "ITEMS" ? "active" : "") + '">📋 ' + catNoun + ' (' + cachedItems.length + ')</button><button onclick="setCatSub(\'ADD\')" class="tab-btn ' + (catSubTab === "ADD" ? "active" : "") + '">' + (editItemId ? "✏️ Edit Item" : "➕ Add Item") + '</button>' + (hasPair ? '<button onclick="setCatSub(\'PAIR\')" class="tab-btn ' + (catSubTab === "PAIR" ? "active" : "") + '">🍟 Add-Ons</button>' : '');
+  root.appendChild(nav);
+
+  if (catSubTab === "ADD") {
+    const ed = editItemId ? cachedItems.find(x => x.item_id === editItemId) : null;
+    const f = elCard(ed ? "✏️ Edit " + ed.item_name : "➕ Add " + catNoun + " Item");
+    const grpOpts = '<option value="">-- No Add-On Group --</option>' + cachedGroups.map(g => '<option value="' + g.group_id + '"' + (ed && ed.pairing_group_id === g.group_id ? ' selected' : '') + '>' + g.group_name + '</option>').join("");
+    const imgHtml = hasImg ? '<input id="itemPhotoFile" type="file" accept="image/*" style="display:none;" onchange="previewSelectedFile(this)" /><input id="itemImgUrl" type="hidden" value="' + (ed && ed.image_url ? ed.image_url : '') + '" /><div onclick="document.getElementById(\'itemPhotoFile\').click()" class="upload-box"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:20px;">📷</span><div><div id="photoPickLabel" style="font-size:13px;font-weight:700;color:#f8fafc;">' + (ed && ed.image_url ? "Change Item Photo" : "Upload Item Photo") + '</div><div style="font-size:11px;color:#94a3b8;">Tap to choose from gallery or camera</div></div></div><span class="btn-sm" style="pointer-events:none;">Browse</span></div>' : '';
+    const stkHtml = hasStock ? '<label class="fld-lbl">Available Stock Quantity</label><input id="itemStockQty" type="number" min="0" value="' + (ed && ed.stock_qty !== null ? ed.stock_qty : 20) + '" />' : '';
+    f.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Item Name</label><input id="itemName" value="' + (ed ? ed.item_name : '') + '" placeholder="e.g. Nyama Choma" /><label class="fld-lbl">Category</label><input id="itemCat" value="' + (ed ? ed.category_name : '') + '" placeholder="e.g. Main Dishes" /><label class="fld-lbl">Price</label><div class="price-wrap"><span class="price-prefix">KES</span><input id="itemPrice" type="number" value="' + (ed ? ed.price_kes : '') + '" placeholder="500" /></div>' + stkHtml + (hasPair ? '<label class="fld-lbl">Optional Add-On Group</label><select id="itemPairGrp">' + grpOpts + '</select>' : '') + imgHtml + '<button onclick="saveItem()" id="saveItemBtn" class="btn-primary">' + (ed ? "Update Item" : "Save to " + catNoun) + '</button>' + (ed ? '<button onclick="cancelEdit()" class="btn-exit" style="width:100%;margin-top:8px;">Cancel Edit</button>' : ''));
+    root.appendChild(f); return;
+  }
+
+  if (catSubTab === "PAIR" && hasPair) {
+    const pc = elCard("🍟 Add-On / Pairing Groups");
+    pc.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Group Name</label><input id="grpName" placeholder="e.g. Choose Side / Drink" /><label class="fld-lbl">Selection Rule</label><select id="grpReq"><option value="false">Optional (0 or 1)</option><option value="true">Required (Must pick 1)</option></select><button onclick="addPairingGroup()" class="btn-primary">Create Group</button>');
+    cachedGroups.forEach(g => {
+      const box = document.createElement("div"); box.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid #1f293d;";
+      const opts = Array.isArray(g.options) ? g.options : new Array();
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>' + g.group_name + ' <small style="color:#94a3b8;">(' + (g.is_required ? "Required" : "Optional") + ')</small></b><button onclick="deleteGroup(\'' + g.group_id + '\')" class="btn-exit">Delete</button></div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="optN_' + g.group_id + '" placeholder="Option (e.g. Chips)" style="flex:1;margin:0;" /><input id="optP_' + g.group_id + '" type="number" placeholder="+KES" style="width:28%;margin:0;" /><button onclick="addGroupOption(\'' + g.group_id + '\')" class="btn-sm">+</button></div>';
+      opts.forEach((o, i) => box.insertAdjacentHTML("beforeend", '<div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;padding:4px 0;"><span>• ' + o.name + ' (+KES ' + o.price_kes + ')</span><span onclick="removeGroupOption(\'' + g.group_id + '\',' + i + ')" style="color:#fca5a5;cursor:pointer;">✕</span></div>'));
+      pc.appendChild(box);
+    });
+    root.appendChild(pc); return;
+  }
+
+  const listCard = elCard("📋 Current " + catNoun + " (" + cachedItems.length + ")");
+  if (!cachedItems.length) listCard.insertAdjacentHTML("beforeend", '<p style="color:#64748b;font-size:13px;">No items yet. Tap <b>➕ Add Item</b> above.</p>');
+  cachedItems.forEach(item => {
+    const avail = item.is_available !== false, encN = encodeURIComponent(item.item_name), encU = encodeURIComponent(item.image_url || "");
+    const hasPromo = Number(item.promo_price_kes || 0) > 0 && (!item.promo_expires_at || new Date(item.promo_expires_at) > new Date());
+    const promoTag = hasPromo ? ' <span class="badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;border-color:rgba(245,158,11,0.4);">🔥 KES ' + item.promo_price_kes + '</span>' : '';
+    const photoBtn = hasImg && item.image_url ? '<span data-t="' + encN + '" data-u="' + encU + '" onclick="openPhotoModal(decodeURIComponent(this.dataset.t),decodeURIComponent(this.dataset.u))" style="color:#38bdf8;cursor:pointer;text-decoration:underline;margin-left:6px;">🖼️ View</span>' : '';
+    const stkTag = hasStock ? ' • 📦 <b>' + (item.stock_qty ?? 0) + '</b> left' : '';
+    listCard.appendChild(elRow('<div style="flex:1;min-width:0;"><b>' + item.item_name + '</b>' + promoTag + '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">' + item.category_name + ' • <span style="color:#10b981;font-weight:700;">KES ' + item.price_kes + '</span>' + stkTag + photoBtn + '</div></div>', '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button onclick="setItemPromo(\'' + item.item_id + '\',' + item.price_kes + ')" class="btn-sm" style="height:34px;">🔥 Offer</button><button onclick="startEditItem(\'' + item.item_id + '\')" class="btn-sm" style="height:34px;">✏️</button><button onclick="toggleItemAvail(\'' + item.item_id + '\',' + (!avail) + ')" class="btn-sm" style="height:34px;background:' + (avail ? "#065f46" : "#7f1d1d") + ';color:#fff;border:none;">' + (avail ? "In" : "Out") + '</button><button data-n="' + encN + '" onclick="deleteItem(\'' + item.item_id + '\',decodeURIComponent(this.dataset.n))" class="btn-exit" style="height:34px;padding:0 10px;">🗑️</button></div>'));
+  });
+  root.appendChild(listCard);
 }
