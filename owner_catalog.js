@@ -3,11 +3,7 @@ let cachedItems = new Array(), cachedGroups = new Array(), catSubTab = "ITEMS", 
 function setCatSub(tab) { catSubTab = tab; renderCatalogTab(true); }
 function openPhotoModal(title, url) { document.getElementById("imgModalTitle").textContent = title; document.getElementById("imgModalPreview").src = url; document.getElementById("imgModal").classList.remove("hidden"); }
 function closePhotoModal() { document.getElementById("imgModal").classList.add("hidden"); }
-
-function toggleNewCatInput(val) {
-  const box = document.getElementById("newCatBox");
-  if (box) box.classList.toggle("hidden", val !== "__NEW__");
-}
+function toggleNewCatInput(val) { const box = document.getElementById("newCatBox"); if (box) box.classList.toggle("hidden", val !== "__NEW__"); }
 
 async function renderOwner() {
   if (typeof renderCatalogTab === "function") await renderCatalogTab();
@@ -32,12 +28,9 @@ async function renderCatalogTab(skipFetch) {
     const ed = editItemId ? cachedItems.find(x => x.item_id === editItemId) : null;
     const f = elCard(ed ? "✏️ Edit " + ed.item_name : "➕ Add " + catNoun + " Item");
     const cats = Array.from(new Set(cachedItems.map(x => (x.category || "").trim()).filter(Boolean)));
-    const curCat = ed && ed.category ? ed.category : (cats[0] || "General");
-    const catOpts = (cats.length ? cats : ["General"]).map(c => '<option value="' + c + '"' + (c === curCat ? ' selected' : '') + '>' + c + '</option>').join("") + '<option value="__NEW__">➕ Create New Category...</option>';
-    const grpOpts = '<option value="">-- No Add-On Subgroup --</option>' + cachedGroups.map(g => {
-      const subTxt = Array.isArray(g.options) && g.options.length ? ' (' + g.options.map(o => o.name).join(', ') + ')' : '';
-      return '<option value="' + g.group_id + '"' + (ed && ed.pairing_group_id === g.group_id ? ' selected' : '') + '>' + g.group_name + subTxt + '</option>';
-    }).join("");
+    const curCat = ed && ed.category ? ed.category : (cats.at(0) || "General");
+    const catOpts = (cats.length ? cats : new Array("General")).map(c => '<option value="' + c + '"' + (c === curCat ? ' selected' : '') + '>' + c + '</option>').join("") + '<option value="__NEW__">➕ Create New Category...</option>';
+    const grpOpts = '<option value="">-- No Add-On Subgroup --</option>' + cachedGroups.map(g => '<option value="' + g.group_id + '"' + (ed && ed.pairing_group_id === g.group_id ? ' selected' : '') + '>' + g.group_name + (Array.isArray(g.options) && g.options.length ? ' (' + g.options.map(o => o.name).join(', ') + ')' : '') + '</option>').join("");
     const pairBlock = hasPair ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label class="fld-lbl" style="margin:0;">Subgroup / Add-On Options</label><span onclick="setCatSub(\'PAIR\')" style="font-size:11px;color:#38bdf8;cursor:pointer;font-weight:600;">+ Manage Subgroups</span></div><select id="itemPairGrp">' + grpOpts + '</select>' : '';
     const imgHtml = hasImg ? '<input id="itemPhotoFile" type="file" accept="image/*" style="display:none;" onchange="previewSelectedFile(this)" /><input id="itemImgUrl" type="hidden" value="' + (ed && ed.image_url ? ed.image_url : '') + '" /><div onclick="document.getElementById(\'itemPhotoFile\').click()" class="upload-box"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:20px;">📷</span><div><div id="photoPickLabel" style="font-size:13px;font-weight:700;color:#f8fafc;">' + (ed && ed.image_url ? "Change Item Photo" : "Upload Item Photo") + '</div><div style="font-size:11px;color:#94a3b8;">Tap to choose from gallery or camera</div></div></div><span class="btn-sm" style="pointer-events:none;">Browse</span></div>' : '';
     const stkHtml = hasStock ? '<label class="fld-lbl">Available Stock Quantity</label><input id="itemStockQty" type="number" min="0" value="' + (ed && ed.stock_qty !== null ? ed.stock_qty : 20) + '" />' : '';
@@ -45,18 +38,7 @@ async function renderCatalogTab(skipFetch) {
     root.appendChild(f); return;
   }
 
-  if (catSubTab === "PAIR" && hasPair) {
-    const pc = elCard("🍟 Subgroups & Add-On Options (" + cachedGroups.length + ")");
-    pc.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Subgroup Name</label><input id="grpName" placeholder="e.g. Choose Side / Accompaniment" /><label class="fld-lbl">Selection Rule</label><select id="grpReq"><option value="false">Optional (0 or 1)</option><option value="true">Required (Must pick 1)</option></select><button onclick="addPairingGroup()" class="btn-primary">Create Subgroup</button>');
-    cachedGroups.forEach(g => {
-      const box = document.createElement("div"); box.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid #1f293d;";
-      const opts = Array.isArray(g.options) ? g.options : new Array();
-      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>' + g.group_name + ' <small style="color:#94a3b8;">(' + (g.is_required ? "Required" : "Optional") + ')</small></b><button onclick="deleteGroup(\'' + g.group_id + '\')" class="btn-exit">Delete</button></div><div style="display:flex;gap:8px;margin-bottom:8px;"><input id="optN_' + g.group_id + '" placeholder="Sub-item (e.g. Ugali / Chips)" style="flex:1;margin:0;" /><input id="optP_' + g.group_id + '" type="number" placeholder="+KES" style="width:28%;margin:0;" /><button onclick="addGroupOption(\'' + g.group_id + '\')" class="btn-sm">+</button></div>';
-      opts.forEach((o, i) => box.insertAdjacentHTML("beforeend", '<div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;padding:4px 0;"><span>• ' + o.name + ' (+KES ' + o.price_kes + ')</span><span onclick="removeGroupOption(\'' + g.group_id + '\',' + i + ')" style="color:#fca5a5;cursor:pointer;">✕</span></div>'));
-      pc.appendChild(box);
-    });
-    root.appendChild(pc); return;
-  }
+  if (catSubTab === "PAIR" && hasPair && typeof renderCatalogPairTab === "function") { renderCatalogPairTab(root); return; }
 
   const listCard = elCard("📋 Current " + catNoun + " (" + cachedItems.length + ")");
   if (!cachedItems.length) listCard.insertAdjacentHTML("beforeend", '<p style="color:#64748b;font-size:13px;">No items yet. Tap <b>➕ Add Item</b> above.</p>');
