@@ -17,9 +17,12 @@ async function uploadCatalogImage(file) {
 
 async function saveItem() {
   const name = document.getElementById("itemName").value.trim();
-  const cat = document.getElementById("itemCat").value.trim() || "General";
+  const selCat = document.getElementById("itemCatSelect").value;
+  const newCat = document.getElementById("itemNewCat") ? document.getElementById("itemNewCat").value.trim() : "";
+  const cat = selCat === "__NEW__" ? (newCat || "General") : (selCat || "General");
   const price = Number(document.getElementById("itemPrice").value) || 0;
   if (!name || price <= 0) return toast("Enter item name and valid price", true);
+  if (selCat === "__NEW__" && !newCat) return toast("Enter the new category name", true);
 
   const btn = document.getElementById("saveItemBtn");
   if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
