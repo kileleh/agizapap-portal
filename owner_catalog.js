@@ -39,18 +39,9 @@ async function renderCatalogTab(skipFetch) {
 
   if (catSubTab === "PAIR" && typeof renderCatalogPairTab === "function") { renderCatalogPairTab(root); return; }
 
-  const listCard = elCard("📋 Current " + catNoun + " (" + cachedItems.length + ")");
-  if (!cachedItems.length) listCard.insertAdjacentHTML("beforeend", '<p style="color:#64748b;font-size:13px;">No items yet. Tap <b>➕ Add Item</b> above.</p>');
-  cachedItems.forEach(item => {
-    const avail = item.is_available !== false, encN = encodeURIComponent(item.item_name), encU = encodeURIComponent(item.image_url || "");
-    const relIds = Array.isArray(item.related_item_ids) ? item.related_item_ids : new Array();
-    const relNames = relIds.map(id => cachedItems.find(x => x.item_id === id)).filter(Boolean).map(x => x.item_name);
-    const relTag = relNames.length ? '<div style="font-size:11px;color:#38bdf8;margin-top:3px;">🍟 Add-ons: ' + relNames.join(' • ') + '</div>' : '';
-    const hasPromo = Number(item.promo_price_kes || 0) > 0 && (!item.promo_expires_at || new Date(item.promo_expires_at) > new Date());
-    const promoTag = hasPromo ? ' <span class="badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;border-color:rgba(245,158,11,0.4);">🔥 KES ' + item.promo_price_kes + '</span>' : '';
-    const photoBtn = hasImg && item.image_url ? '<span data-t="' + encN + '" data-u="' + encU + '" onclick="openPhotoModal(decodeURIComponent(this.dataset.t),decodeURIComponent(this.dataset.u))" style="color:#38bdf8;cursor:pointer;text-decoration:underline;margin-left:6px;">🖼️ View</span>' : '';
-    const stkTag = hasStock ? ' • 📦 <b>' + (item.stock_qty ?? 0) + '</b> left' : '';
-    listCard.appendChild(elRow('<div style="flex:1;min-width:0;"><b>' + item.item_name + '</b>' + promoTag + '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">' + (item.category || 'General') + ' • <span style="color:#10b981;font-weight:700;">KES ' + item.price_kes + '</span>' + stkTag + photoBtn + '</div>' + relTag + '</div>', '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button onclick="setItemPromo(\'' + item.item_id + '\',' + item.price_kes + ')" class="btn-sm" style="height:34px;">🔥 Offer</button><button onclick="startEditItem(\'' + item.item_id + '\')" class="btn-sm" style="height:34px;">✏️</button><button onclick="toggleItemAvail(\'' + item.item_id + '\',' + (!avail) + ')" class="btn-sm" style="height:34px;background:' + (avail ? "#065f46" : "#7f1d1d") + ';color:#fff;border:none;">' + (avail ? "In" : "Out") + '</button><button data-n="' + encN + '" onclick="deleteItem(\'' + item.item_id + '\',decodeURIComponent(this.dataset.n))" class="btn-exit" style="height:34px;padding:0 10px;">🗑️</button></div>'));
-  });
-  root.appendChild(listCard);
+  const host = document.createElement("div");
+  host.id = "catalogListHost";
+  host.style.gridColumn = "1 / -1";
+  root.appendChild(host);
+  if (typeof renderCatalogItemsList === "function") renderCatalogItemsList(host);
 }
