@@ -23,6 +23,9 @@ async function saveItem() {
   const price = Number(document.getElementById("itemPrice").value) || 0;
   if (!name || price <= 0) return toast("Enter item name and valid price", true);
   if (selCat === "__NEW__" && !newCat) return toast("Enter the new category name", true);
+  if (!editItemId && cachedItems.some(x => (x.item_name || "").trim().toLowerCase() === name.toLowerCase())) {
+    return toast("⚠️ '" + name + "' already exists in your menu!", true);
+  }
 
   const btn = document.getElementById("saveItemBtn");
   if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
