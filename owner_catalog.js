@@ -1,6 +1,8 @@
-let cachedItems = new Array(), catSubTab = "ITEMS", editItemId = null;
+let cachedItems = new Array(), catSubTab = "ITEMS", editItemId = null, menuQuery = "", menuCatFilter = "ALL";
 
 function setCatSub(tab) { catSubTab = tab; renderCatalogTab(true); }
+function setMenuCat(cat) { menuCatFilter = cat; renderCatalogTab(true); }
+function onMenuSearch(val) { menuQuery = val.toLowerCase().trim(); renderCatalogTab(true); }
 function openPhotoModal(title, url) { document.getElementById("imgModalTitle").textContent = title; document.getElementById("imgModalPreview").src = url; document.getElementById("imgModal").classList.remove("hidden"); }
 function closePhotoModal() { document.getElementById("imgModal").classList.add("hidden"); }
 function toggleNewCatInput(val) { const box = document.getElementById("newCatBox"); if (box) box.classList.toggle("hidden", val !== "__NEW__"); }
@@ -39,9 +41,10 @@ async function renderCatalogTab(skipFetch) {
 
   if (catSubTab === "PAIR" && typeof renderCatalogPairTab === "function") { renderCatalogPairTab(root); return; }
 
-  const host = document.createElement("div");
-  host.id = "catalogListHost";
-  host.style.gridColumn = "1 / -1";
+  const host = document.createElement("div"); host.id = "catalogListHost"; host.style.gridColumn = "1 / -1";
   root.appendChild(host);
-  if (typeof renderCatalogItemsList === "function") renderCatalogItemsList(host);
+  if (typeof renderCatalogItemsList === "function") { renderCatalogItemsList(host); return; }
+  const c = elCard("Current " + catNoun + " (" + cachedItems.length + ")");
+  cachedItems.forEach(it => c.appendChild(elRow('<div><b>' + it.item_name + '</b><div style="font-size:12px;color:#94a3b8;">' + (it.category || "General") + ' • KES ' + it.price_kes + '</div></div>', '<button onclick="startEditItem(\'' + it.item_id + '\')" class="btn-sm">Edit</button>')));
+  host.appendChild(c);
 }
