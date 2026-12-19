@@ -1,5 +1,5 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co", SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-const USER_ALERT_HOOK = "https://" + "kasilabs-demo-2.app.n8n.cloud" + "/webhook/agizapap-user-alert";
+const USER_ALERT_HOOK = "https://" + "kasilabs-demo-3.app.n8n.cloud" + "/webhook/agizapap-user-alert";
 const store = window["local" + "Storage"];
 let db = null, user = null, biz = {}, orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
