@@ -4,104 +4,75 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #080c16; color: #f1f5f9; -webkit-font-smoothing: antialiased; }
-    .hidden { display: none !important; }
-    .wrap { max-width: 680px; margin: 0 auto; padding: 16px; }
-    .card, .order-card, .modal-card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; margin-bottom: 14px; }
-    input, select, textarea { width: 100%; background: #0e1422; border: 1px solid #28354d; color: #f8fafc; border-radius: 10px; padding: 11px 12px; font-size: 14px; margin-bottom: 10px; outline: none; }
-    input:focus, select:focus, textarea:focus { border-color: #10b981; }
-    button { cursor: pointer; border: none; border-radius: 10px; font-weight: 700; transition: opacity 0.15s; }
-    button:active { opacity: 0.85; }
-    .btn-primary { background: #10b981; color: #052e16; padding: 12px 16px; font-size: 14px; }
-    .btn-ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px 14px; font-size: 13px; }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
-    .tab-btn { flex: 1; background: #0f172a; color: #94a3b8; border: 1px solid #1e293b; padding: 10px 12px; font-size: 13px; white-space: nowrap; }
-    .tab-btn.active { background: #10b981; color: #052e16; border-color: #10b981; }
-    .date-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-    .date-row input { margin-bottom: 0; flex: 1; padding: 8px 10px; font-size: 12px; }
-    .badge { background: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-    .items-box { background: #0b1120; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; line-height: 1.55; }
-    .action-row { display: flex; gap: 8px; margin-top: 12px; }
-    .act-btn { padding: 9px 13px; font-size: 12px; border-radius: 9px; background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
-    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #10b981; color: #052e16; font-weight: 700; padding: 10px 18px; border-radius: 999px; z-index: 9999; font-size: 13px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
-    .modal { position: fixed; inset: 0; background: rgba(2,6,23,0.8); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
-    .modal-card { width: 100%; max-width: 380px; }
-  </style>
+  <link rel="stylesheet" href="style.css?v=64" />
 </head>
 <body>
-  <div id="toast" class="toast hidden"></div>
-
-  <div id="loginView" class="wrap" style="max-width:420px;padding-top:60px;">
-    <div class="card" style="text-align:center;">
-      <div style="font-size:32px;margin-bottom:6px;">⚡</div>
-      <h2 style="margin:0 0 4px;">AgizaPap Portal</h2>
-      <p style="color:#94a3b8;font-size:13px;margin:0 0 20px;">Sign in with your phone number & 4-digit PIN</p>
-      <input id="loginPhone" type="tel" placeholder="Phone (e.g. 0712345678)" />
-      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="4-Digit PIN" />
-      <button id="loginBtn" class="btn-primary" style="width:100%;">Sign In</button>
+  <div id="toast" class="hidden"></div>
+  <div id="loginScreen">
+    <div class="card">
+      <h1>⚡ AgizaPap Portal</h1>
+      <p class="sub">Universal Merchant, Staff & Rider Hub</p>
+      <label class="fld-lbl">Phone Number</label>
+      <input id="loginPhone" type="tel" placeholder="e.g. 0700000001" />
+      <label class="fld-lbl">Staff PIN</label>
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="letter-spacing:4px;" />
+      <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
+      <div class="hint">Sign in with your registered mobile number and staff PIN.</div>
     </div>
   </div>
-
-  <div id="appView" class="wrap hidden">
-    <div class="topbar">
-      <div>
-        <div id="bizTitle" style="font-weight:800;font-size:17px;">AgizaPap</div>
-        <div id="userSub" style="font-size:12px;color:#94a3b8;"></div>
+  <div id="appScreen" class="hidden" style="padding-bottom:80px;">
+    <header>
+      <div style="min-width:0;flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2 id="bizTitle" style="font-size:18px;font-weight:700;line-height:1.3;word-break:break-word;">Loading...</h2>
+          <span id="roleBadge" class="badge">ROLE</span>
+          <span style="font-size:11px;font-weight:600;color:#10b981;display:inline-flex;align-items:center;gap:4px;"><span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>Live</span>
+        </div>
+        <p id="staffSubtitle" style="font-size:13px;color:var(--sub);margin-top:5px;line-height:1.4;word-break:break-word;"></p>
       </div>
-      <button id="logoutBtn" class="btn-ghost" style="padding:8px 12px;font-size:12px;">Logout</button>
-    </div>
-
-    <div id="navTabs" class="tabs"></div>
-
-    <div id="tabOrders">
-      <div class="tabs" style="margin-bottom:10px;">
-        <button id="fltACTIVE" class="tab-btn active">🔥 Active</button>
-        <button id="fltUNPAID" class="tab-btn">🧾 Open Bills</button>
-        <button id="fltDELIVERED" class="tab-btn">✅ Completed</button>
+      <button id="logoutBtn" class="btn-exit" type="button" style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+    </header>
+    <nav id="navTabs"></nav>
+    <main id="tabOrders" class="container">
+      <div class="filter-row" style="flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto;">
+          <input id="orderStartDate" type="date" title="Start Date" style="height:34px;width:auto;margin:0;padding:0 8px;font-size:12px;border-radius:8px;color-scheme:dark;" />
+          <span style="color:var(--mut);font-size:12px;">→</span>
+          <input id="orderEndDate" type="date" title="End Date" style="height:34px;width:auto;margin:0;padding:0 8px;font-size:12px;border-radius:8px;color-scheme:dark;" />
+          <button id="clearDateBtn" class="btn-sm" style="height:34px;padding:0 9px;font-size:11px;">All</button>
+          <span id="countBadge" style="font-size:12px;color:var(--sub);">0</span>
+        </div>
       </div>
-
-      <div class="date-row">
-        <input id="orderStartDate" type="date" />
-        <input id="orderEndDate" type="date" />
-        <button id="clearDateBtn" class="btn-ghost" style="padding:0 12px;font-size:12px;">All</button>
-        <span id="countBadge" class="badge">0 items</span>
-      </div>
-
-      <input id="orderSearchBox" oninput="orderQuery=this.value;renderOrders();" placeholder="Search Order No. or phone..." style="height:40px;margin-bottom:10px;" />
+      <input id="orderSearchBox" oninput="orderQuery=this.value;renderOrders();" placeholder="Search Order No. or phone..." style="height:40px;margin-bottom:10px;background:var(--inp);border:1px solid var(--ibdr);border-radius:10px;padding:0 12px;font-size:13px;color:#fff;width:100%;" />
       <div id="ordersList"></div>
-    </div>
-
-    <div id="tabCatalog" class="hidden"></div>
-    <div id="tabSpots" class="hidden"></div>
-    <div id="tabSettings" class="hidden"></div>
-    <div id="tabSuperAdmin" class="hidden"></div>
+    </main>
+    <section id="tabCatalog" class="container hidden"></section>
+    <section id="tabSpots" class="container hidden"></section>
+    <section id="tabSettings" class="container hidden"></section>
+    <section id="tabSuperAdmin" class="container hidden"></section>
   </div>
-
-  <div id="pinModal" class="modal hidden">
-    <div class="modal-card">
-      <h3 style="margin:0 0 6px;">Confirm Handover</h3>
-      <p id="pinModalSub" style="color:#94a3b8;font-size:13px;margin:0 0 14px;"></p>
-      <input id="pinInput" type="text" maxlength="6" placeholder="Enter Customer PIN" style="text-align:center;font-size:18px;letter-spacing:4px;text-transform:uppercase;" />
-      <div style="display:flex;gap:10px;">
-        <button id="cancelPinBtn" class="btn-ghost" style="flex:1;">Cancel</button>
-        <button id="submitPinBtn" class="btn-primary" style="flex:1;">Verify & Complete</button>
-      </div>
+  <div id="pinModal" class="modal-overlay hidden">
+    <div class="card" style="max-width:320px;">
+      <h3 style="font-size:17px;font-weight:700;margin-bottom:6px;">🔐 Verify Handover PIN</h3>
+      <p id="pinModalSub" style="font-size:12px;color:var(--sub);margin-bottom:14px;"></p>
+      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-family:monospace;text-transform:uppercase;color:var(--grn);" />
+      <div style="display:flex;gap:8px;"><button id="cancelPinBtn" class="act-btn" style="background:var(--pill);color:#cbd5e1;">Cancel</button><button id="submitPinBtn" class="act-btn" style="background:var(--grn);color:#fff;">Complete</button></div>
     </div>
   </div>
-
-  <script src="app.js"></script>
-  <script src="owner_actions.js"></script>
-  <script src="rider_delivery.js"></script>
-  <script src="owner.js"></script>
-  <script src="owner_catalog.js"></script>
-  <script src="owner_spots.js"></script>
-  <script src="owner_setup.js"></script>
-  <script src="superadmin.js"></script>
-  <script src="counter_pay.js"></script>
-  <script src="orders.js"></script>
+  <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()">
+    <div class="card" style="max-width:380px;padding:18px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 id="imgModalTitle" style="font-size:16px;font-weight:700;">Item Photo</h3><button onclick="closePhotoModal()" class="btn-exit" style="padding:6px 10px;">✕</button></div>
+      <img id="imgModalPreview" src="" alt="Preview" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;border:1px solid var(--ibdr);margin-bottom:14px;background:var(--inp);" />
+      <button onclick="closePhotoModal()" class="btn-primary" style="height:42px;font-size:14px;">Close Preview</button>
+    </div>
+  </div>
+  <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
+  <script>
+    const v = Date.now();
+    ["app.js", "rider_delivery.js", "owner_catalog_list.js", "owner_catalog.js", "owner_catalog_pair.js", "owner_catalog_actions.js", "owner_promo.js", "owner_loyalty_card.js", "owner_spots.js", "owner_setup.js", "owner_setup_team.js", "owner_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "counter_pay.js", "orders.js"].forEach(src => {
+      const s = document.createElement("script"); s.src = src + "?v=" + v; s.async = false; document.body.appendChild(s);
+    });
+  </script>
 </body>
 </html>
