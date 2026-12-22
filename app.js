@@ -1,5 +1,5 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co", SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-const USER_ALERT_HOOK = "https://" + "kasilabs-demo-3.app.n8n.cloud" + "/webhook/agizapap-user-alert";
+const USER_ALERT_HOOK = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co/functions/v1/user-alerts";
 const store = window["local" + "Storage"];
 let db = null, user = null, biz = {}, orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
@@ -25,6 +25,10 @@ async function notifyUserEvent(event, phone, name, role, bizName, pin) {
   const norm = normalizeKePhone(phone) || phone;
   const senderId = (biz && biz.whatsapp_phone_id && !String(biz.whatsapp_phone_id).startsWith("PENDING_")) ? biz.whatsapp_phone_id : "";
   try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, phone: norm, name, role, business_name: bizName, pin: pin || "", sender_phone_id: senderId, portal_url: location.origin + location.pathname }) }); } catch (e) {}
+}
+
+async function fireUserAlert(event, orderId) {
+  try { await fetch(USER_ALERT_HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, order_id: orderId }) }); } catch (e) {}
 }
 
 async function handleLogin() {
