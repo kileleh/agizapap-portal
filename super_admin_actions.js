@@ -19,7 +19,7 @@ async function saCreateBusiness() {
   const name = document.getElementById("saBizName").value.trim(), waId = document.getElementById("saWaId").value.trim();
   const waPhone = normalizeKePhone(document.getElementById("saWaPhone").value), oPhone = normalizeKePhone(document.getElementById("saOwnerPhone").value);
   const pkgId = document.getElementById("saPkgSelect").value, oName = document.getElementById("saOwnerName").value.trim() || "Business Manager";
-  const branchMode = document.getElementById("saBranchMode")?.value || "SINGLE";
+  const branchMode = document.getElementById("saSharedWa")?.checked ? "SHARED_WA" : "SEPARATE_WA";
   if (!name) return toast("Enter business name", true);
   if (!waPhone || !oPhone) return toast("⚠️ Invalid Kenyan mobile number (use 07..., 01..., or +254...)", true);
   const pkg = saPackages.find(p => p.package_id === pkgId);
@@ -37,9 +37,9 @@ async function saCreateBusiness() {
     const { data: uRes, error: uErr } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "ADD", p_business_id: newBiz.business_id, p_phone: oPhone, p_name: oName, p_role: "OWNER" });
     if (uErr || !uRes?.ok) return toast(uErr?.message || uRes?.error || "Owner creation failed", true);
     await notifyUserEvent("CREATED", oPhone, oName, "OWNER", name, uRes.pin);
-    alert("✅ Main Business Created!\n\nBusiness: " + name + "\nMode: " + branchMode + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
+    alert("✅ Main Business Created!\n\nBusiness: " + name + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
     saSubTab = "LIST"; await renderSuperAdmin();
-  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Send PIN"; } }
+  } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Main Business & Send PIN"; } }
 }
 
 async function saTransferOwner(bizId, bizName) {
@@ -60,4 +60,3 @@ async function saTransferOwner(bizId, bizName) {
 }
 
 async function saToggleSuspend(id, suspend) { if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant?" : "Activate this merchant?")) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id); const { data: res } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "GET_OWNERS", p_business_id: id }); for (const o of (res?.owners || new Array())) { await notifyUserEvent(suspend ? "DEACTIVATED" : "REACTIVATED", o.phone, o.full_name, "OWNER", b ? b.business_name : "Business", ""); } toast(suspend ? "Suspended" : "Activated!"); await renderSuperAdmin(); } finally { saBusy = false; } }
-
