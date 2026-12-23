@@ -40,7 +40,7 @@
   <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
   <script>
     const v = Date.now();
-    const files = ["app.js", "rider_delivery.js", "rider_gps.js", "owner_catalog.js", "owner_catalog_list.js", "owner_catalog_actions.js", "owner_spots.js", "owner_spots_bands.js", "owner_setup.js", "owner_setup_team.js", "owner_loyalty.js", "owner_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "counter_pay.js", "sa_backup.js", "orders.js"];
+    const files = ["app.js", "rider_delivery.js", "rider_gps.js", "owner_catalog.js", "owner_catalog_list.js", "owner_catalog_actions.js", "owner_spots.js", "owner_spots_bands.js", "owner_setup.js", "owner_setup_team.js", "owner_loyalty.js", "owner_actions.js","owner_team_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "counter_pay.js", "sa_backup.js", "orders.js"];
     (async () => {
       for (const f of files) {
         await new Promise((res) => { const s = document.createElement("script"); s.src = f + "?v=" + v; s.onload = res; s.onerror = res; document.body.appendChild(s); });
