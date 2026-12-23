@@ -3,16 +3,18 @@ async function renderSpotsTab() {
   if (typeof renderBranchesCard === "function") await renderBranchesCard(root);
   const hasOnsite = biz.enable_onsite !== false, hasDelivery = biz.enable_delivery !== false, resNoun = lbl("resource_noun", "Spot");
   if (hasOnsite) {
-    const { data } = await db.from("business_spots").select("*").eq("business_id", biz.business_id).order("spot_code");
+    let sq = db.from("business_spots").select("*").eq("business_id", biz.business_id);
+    sq = user.branch_id ? sq.eq("branch_id", user.branch_id) : sq.is("branch_id", null);
+    const { data } = await sq.order("spot_code");
     cachedSpots = data || new Array();
     const c = elCard("🏠 Manage " + resNoun + "s");
     c.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><input id="spotCode" placeholder="Code (T05)" style="width:35%;" /><input id="spotLabel" placeholder="Label (' + resNoun + ' 05)" style="flex:1;" /></div><input id="spotZone" placeholder="Area / Section" /><button onclick="addSpot()" class="btn-primary">Add ' + resNoun + '</button>');
     cachedSpots.forEach(s => c.appendChild(elRow('<span><b>' + s.spot_label + '</b> <span style="color:#94a3b8;">(' + s.spot_code + ')</span></span>', '<button data-l="' + encodeURIComponent(s.spot_label) + '" onclick="deleteSpot(\'' + s.spot_id + '\',decodeURIComponent(this.dataset.l))" class="btn-exit">Remove</button>')));
     root.appendChild(c);
   }
-  if (hasDelivery) {
+  if (hasDelivery && !user.branch_id) {
     const maxKm = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
-    const gps = elCard("📍 Shop GPS & Max Delivery Limit");
+    const gps = elCard("📍 Main Shop GPS & Max Delivery Limit");
     const pinStatus = biz.shop_lat ? '✅ Pinned (' + Number(biz.shop_lat).toFixed(4) + ', ' + Number(biz.shop_lng).toFixed(4) + ')' : '⚠️ Not pinned yet';
     gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">' + pinStatus + '</p><label class="fld-lbl">Maximum Delivery Distance (km)</label><input id="delivMaxKm" type="number" step="0.5" value="' + maxKm + '" /><button onclick="saveShopGpsAndMaxKm()" class="btn-primary">📍 Pin Shop & Save Max Km</button>');
     root.appendChild(gps);
