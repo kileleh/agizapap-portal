@@ -17,6 +17,7 @@ async function uploadCatalogImage(file) {
 
 async function saveItem() {
   const name = document.getElementById("itemName").value.trim();
+  const desc = document.getElementById("itemDesc") ? document.getElementById("itemDesc").value.trim() : "";
   const selCat = document.getElementById("itemCatSelect").value;
   const newCat = document.getElementById("itemNewCat") ? document.getElementById("itemNewCat").value.trim() : "";
   const cat = selCat === "__NEW__" ? (newCat || "General") : (selCat || "General");
@@ -38,6 +39,7 @@ async function saveItem() {
     const payload = {
       business_id: biz.business_id,
       item_name: name,
+      description: desc || null,
       category: cat,
       price_kes: price,
       image_url: imgUrl || null
