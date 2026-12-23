@@ -1,4 +1,4 @@
-let saBusy = false, saSubTab = "LIST", saQuery = "", saBusinesses = new Array(), saPackages = new Array();
+let saBusy = false, saSubTab = "LIST", saQuery = "", saBusinesses = new Array(), saPackages = new Array(), saBranches = new Array();
 
 function setSaSub(tab) { if (!saBusy) { saSubTab = tab; renderSuperAdmin(true); } }
 function copyText(txt) { if (navigator.clipboard) navigator.clipboard.writeText(txt); toast("Copied: " + txt); }
@@ -7,12 +7,14 @@ function filterSaCards(q) { saQuery = q.toLowerCase().trim(); document.querySele
 async function renderSuperAdmin(skipFetch) {
   const root = document.getElementById("tabSuperAdmin"); root.innerHTML = "";
   if (!skipFetch) {
-    const [bRes, pRes] = await Promise.all([
+    const [bRes, pRes, brRes] = await Promise.all([
       db.from("businesses").select("*").order("created_at", { ascending: false }),
-      db.from("subscription_packages").select("*").order("created_at", { ascending: true })
+      db.from("subscription_packages").select("*").order("created_at", { ascending: true }),
+      db.from("business_branches").select("branch_id,business_id")
     ]);
     saBusinesses = bRes.data || new Array();
     saPackages = pRes.data || new Array();
+    saBranches = brRes.data || new Array();
   }
 
   const nav = document.createElement("div"); nav.className = "sub-nav"; nav.style.cssText = "grid-column:1 / -1;grid-template-columns:repeat(3,1fr);margin-bottom:12px;";
@@ -43,6 +45,7 @@ async function renderSuperAdmin(skipFetch) {
     const badgeStyle = isSusp ? "color:#fca5a5;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);" : "color:#10b981;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);";
     const exp = b.subscription_expires_at ? new Date(b.subscription_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
     const pkg = saPackages.find(p => p.package_id === b.package_id);
+    const brCount = saBranches.filter(x => x.business_id === b.business_id).length + saBusinesses.filter(x => x.parent_business_id === b.business_id).length;
     const pkgTag = pkg ? '<span class="badge" style="margin-left:6px;">📦 ' + pkg.package_name + '</span>' : '';
     const planLine = b.billing_plan === "PER_ORDER" ? "🎟️ Balance: <b>" + (b.order_credits ?? 0) + " credits</b> (KES " + (b.per_order_fee_kes || 20) + "/order)" : b.billing_plan === "COMMISSION" ? "💼 Wallet: <b>KES " + Number(b.order_credits || 0).toLocaleString() + "</b> (" + (b.commission_pct || 0) + "% fee)" : "📅 Expires: <b>" + exp + "</b> (KES " + Number(b.monthly_fee_kes || 3500).toLocaleString() + "/mo)";
     const fullId = String(b.whatsapp_phone_id || ""), shortId = fullId.length > 6 ? "..." + fullId.slice(-6) : (fullId || "Pending");
@@ -50,7 +53,7 @@ async function renderSuperAdmin(skipFetch) {
     const encN = encodeURIComponent(b.business_name);
     const card = document.createElement("div"); card.className = "order-card sa-biz-card";
     card.dataset.search = ((b.business_name || "") + " " + (b.whatsapp_display_phone || "") + " " + (b.manager_phone || "")).toLowerCase();
-    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b style="font-size:16px;">' + b.business_name + '</b><span style="' + badgeStyle + 'font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>📞 ' + (b.whatsapp_display_phone || "-") + '</span>' + copyHtml + pkgTag + '</div><div style="font-size:13px;color:#cbd5e1;margin-top:10px;">' + planLine + '</div><div class="action-row" style="margin-top:14px;flex-wrap:wrap;"><button onclick="openSaEditModal(\'' + b.business_id + '\')" class="act-btn" style="background:rgba(16,185,129,0.1);color:#10b981;border:1px solid rgba(16,185,129,0.4);">✏️ Edit</button><button onclick="openSaBranchesModal(\'' + b.business_id + '\')" class="act-btn" style="background:rgba(56,189,248,0.12);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);">🏢 Branches</button><button data-n="' + encN + '" onclick="saTransferOwner(\'' + b.business_id + '\',decodeURIComponent(this.dataset.n))" class="act-btn" style="background:#182136;color:#f8fafc;border:1px solid #28354d;">🔑 Owner</button><button onclick="saToggleSuspend(\'' + b.business_id + '\',' + (!isSusp) + ')" class="act-btn" style="background:' + (isSusp ? "rgba(14,165,233,0.12);color:#38bdf8;border:1px solid rgba(14,165,233,0.4);" : "rgba(239,68,68,0.1);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);") + '">' + (isSusp ? "✓ Activate" : "⊘ Suspend") + '</button></div>';
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b style="font-size:16px;">' + b.business_name + '</b><span style="' + badgeStyle + 'font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span>📞 ' + (b.whatsapp_display_phone || "-") + '</span>' + copyHtml + pkgTag + '</div><div style="font-size:13px;color:#cbd5e1;margin-top:10px;">' + planLine + '</div><div class="action-row" style="margin-top:14px;flex-wrap:wrap;"><button onclick="openSaEditModal(\'' + b.business_id + '\')" class="act-btn" style="background:rgba(16,185,129,0.1);color:#10b981;border:1px solid rgba(16,185,129,0.4);">✏️ Edit</button><button onclick="openSaBranchesModal(\'' + b.business_id + '\')" class="act-btn" style="background:rgba(56,189,248,0.12);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);">🏢 Branches (' + brCount + ')</button><button data-n="' + encN + '" onclick="saTransferOwner(\'' + b.business_id + '\',decodeURIComponent(this.dataset.n))" class="act-btn" style="background:#182136;color:#f8fafc;border:1px solid #28354d;">🔑 Owner</button><button onclick="saToggleSuspend(\'' + b.business_id + '\',' + (!isSusp) + ')" class="act-btn" style="background:' + (isSusp ? "rgba(14,165,233,0.12);color:#38bdf8;border:1px solid rgba(14,165,233,0.4);" : "rgba(239,68,68,0.1);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);") + '">' + (isSusp ? "✓ Activate" : "⊘ Suspend") + '</button></div>';
     root.appendChild(card);
   });
   if (saQuery) filterSaCards(saQuery);
