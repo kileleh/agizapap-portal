@@ -21,7 +21,7 @@ async function renderSpotsTab() {
     const zCard = elCard("🛵 Distance Delivery Bands (Max " + maxKm + " km)");
     zCard.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><div style="flex:1;"><label class="fld-lbl">New Km Breakpoint (≤ ' + maxKm + ')</label><input id="bandToKm" type="number" step="0.5" max="' + maxKm + '" placeholder="e.g. 7" /></div><div style="flex:1;"><label class="fld-lbl">Fee (KES)</label><input id="bandFeeKes" type="number" placeholder="150" /></div></div><button onclick="addDistanceBand()" class="btn-primary">➕ Add / Split Distance Band</button>');
     bands.forEach((b, idx) => {
-      const right = '<div style="display:flex;gap:6px;align-items:center;"><button onclick="editBandFee(' + idx + ')" class="btn-sm" style="height:32px;">✏️ Price</button><button onclick="removeDistanceBand(' + idx + ')" class="btn-exit" style="height:32px;">Remove</button></div>';
+      const right = '<div style="display:flex;gap:6px;align-items:center;"><button onclick="editBandFee(' + idx + ')" class="btn-sm btn-util" style="height:32px;">✏️ Price</button><button onclick="removeDistanceBand(' + idx + ')" class="btn-exit" style="height:32px;">Remove</button></div>';
       zCard.appendChild(elRow('<div><b>' + b.from_km + ' km → ' + b.to_km + ' km</b> <small style="color:#64748b;">🔒</small><div style="color:#10b981;font-weight:700;">KES ' + Number(b.fee_kes || 0).toLocaleString() + '</div></div>', right));
     });
     root.appendChild(zCard);
