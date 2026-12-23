@@ -53,5 +53,5 @@ async function renderSettingsTab(skipFetch) {
     });
     root.appendChild(tog);
     if (typeof renderLoyaltyRulesCard === "function") renderLoyaltyRulesCard(root);
-  } else if (typeof renderTeamSubTab === "function") { renderTeamSubTab(root); }
+  } else if (typeof renderTeamSubTab === "function") { await renderTeamSubTab(root); }
 }
