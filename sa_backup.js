@@ -23,6 +23,7 @@ async function restoreFullBackup(inp) {
     const dump = JSON.parse(await file.text());
     if (Array.isArray(dump.subscription_packages) && dump.subscription_packages.length) await db.from("subscription_packages").upsert(dump.subscription_packages);
     if (Array.isArray(dump.businesses) && dump.businesses.length) await db.from("businesses").upsert(dump.businesses);
+    if (Array.isArray(dump.staff_users) && dump.staff_users.length) await db.rpc("restore_staff_backup", { p_actor_id: user.staff_id, p_rows: dump.staff_users });
     if (Array.isArray(dump.catalog_items) && dump.catalog_items.length) await db.from("catalog_items").upsert(dump.catalog_items);
     if (Array.isArray(dump.business_spots) && dump.business_spots.length) await db.from("business_spots").upsert(dump.business_spots);
     if (Array.isArray(dump.saved_landmarks) && dump.saved_landmarks.length) await db.from("saved_landmarks").upsert(dump.saved_landmarks);
