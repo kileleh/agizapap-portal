@@ -1,3 +1,10 @@
+let showNewPkgForm = false;
+
+function toggleNewPkgForm() {
+  showNewPkgForm = !showNewPkgForm;
+  renderSuperAdmin(true);
+}
+
 function syncPkgForm() {
   const plan = document.getElementById("pkgPlan")?.value || "MONTHLY_RETAINER", rateLbl = document.getElementById("pkgRateLbl"), rateInp = document.getElementById("pkgRate");
   const yrBox = document.getElementById("pkgYrBox"), unitsBox = document.getElementById("pkgUnitsBox"), unitsLbl = document.getElementById("pkgUnitsLbl"), brBox = document.getElementById("pkgBranchBox");
@@ -16,11 +23,14 @@ function syncPkgForm() {
 }
 
 function renderPackagesSubTab(root) {
-  const multOpts = Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === 10 ? " selected" : "") + '>' + (i + 1) + ' mo' + (i > 0 ? 's' : '') + '</option>').join("");
-  const c = elCard("➕ Create Subscription Package");
-  c.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Package Name</label><input id="pkgName" placeholder="e.g. Gold Hotel Retainer" /><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Billing Model</label><select id="pkgPlan" onchange="syncPkgForm()"><option value="MONTHLY_RETAINER">Retainer (Mo/Yr)</option><option value="PER_ORDER">Per-Order Credits</option><option value="COMMISSION">% Commission</option></select></div><div style="width:42%;"><label id="pkgRateLbl" class="fld-lbl">Monthly Fee (KES)</label><input id="pkgRate" type="number" value="3500" oninput="syncPkgForm()" /></div></div><div id="pkgYrBox" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><div style="flex:1;"><label class="fld-lbl">Yearly Multiplier (1–12)</label><select id="pkgYrMult" onchange="syncPkgForm()">' + multOpts + '</select></div><div id="pkgYrCalc" style="flex:1;padding-top:14px;font-size:13px;font-weight:700;color:#10b981;">= KES 35,000 / yr</div></div><div id="pkgUnitsBox"><label id="pkgUnitsLbl" class="fld-lbl">Starter Free Days</label><input id="pkgUnits" type="number" min="0" value="30" /></div><div id="pkgBranchBox"><label class="fld-lbl">Extra Branch Fee (KES/mo, 0 = Free)</label><input id="pkgBranchFee" type="number" min="0" value="0" placeholder="0" /></div><button onclick="createSaPackage()" class="btn-primary">Save Package</button>');
-  root.appendChild(c);
   const listCard = elCard("📦 Available Packages (" + saPackages.length + ")");
+  listCard.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">📦 Available Packages (' + saPackages.length + ')</h3><button onclick="toggleNewPkgForm()" class="btn-sm" style="background:#10b981;color:#fff;border:none;">' + (showNewPkgForm ? "✕ Close" : "+ New Package") + '</button></div>';
+
+  if (showNewPkgForm || !saPackages.length) {
+    const multOpts = Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === 10 ? " selected" : "") + '>' + (i + 1) + ' mo' + (i > 0 ? 's' : '') + '</option>').join("");
+    listCard.insertAdjacentHTML("beforeend", '<div style="padding:14px;background:#0e1422;border:1px solid #28354d;border-radius:12px;margin-bottom:14px;"><label class="fld-lbl">Package Name</label><input id="pkgName" placeholder="e.g. Gold Hotel Retainer" /><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">Billing Model</label><select id="pkgPlan" onchange="syncPkgForm()"><option value="MONTHLY_RETAINER">Retainer (Mo/Yr)</option><option value="PER_ORDER">Per-Order Credits</option><option value="COMMISSION">% Commission</option></select></div><div style="width:42%;"><label id="pkgRateLbl" class="fld-lbl">Monthly Fee (KES)</label><input id="pkgRate" type="number" value="3500" oninput="syncPkgForm()" /></div></div><div id="pkgYrBox" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><div style="flex:1;"><label class="fld-lbl">Yearly Multiplier (1–12)</label><select id="pkgYrMult" onchange="syncPkgForm()">' + multOpts + '</select></div><div id="pkgYrCalc" style="flex:1;padding-top:14px;font-size:13px;font-weight:700;color:#10b981;">= KES 35,000 / yr</div></div><div id="pkgUnitsBox"><label id="pkgUnitsLbl" class="fld-lbl">Starter Free Days</label><input id="pkgUnits" type="number" min="0" value="30" /></div><div id="pkgBranchBox"><label class="fld-lbl">Extra Branch Fee (KES/mo, 0 = Free)</label><input id="pkgBranchFee" type="number" min="0" value="0" placeholder="0" /></div><button onclick="createSaPackage()" class="btn-primary">Save Package</button></div>');
+  }
+
   saPackages.forEach(p => {
     const bFee = Number(p.extra_branch_fee_kes || 0), brTag = p.billing_plan !== "MONTHLY_RETAINER" ? " • Shared Branch Pool" : (bFee > 0 ? " • +KES " + bFee.toLocaleString() + "/branch" : " • Branches Free");
     const desc = (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order • " + p.initial_units + " starter credits" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% per order • Owner M-Pesa wallet" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo (KES " + Number(p.annual_fee_kes || p.rate_kes * 10).toLocaleString() + "/yr) • " + p.initial_units + " days") + brTag;
@@ -39,7 +49,7 @@ async function createSaPackage() {
   try {
     const { error } = await db.from("subscription_packages").insert({ package_name: name, billing_plan: plan, rate_kes: rate, annual_fee_kes: annual, initial_units: units, extra_branch_fee_kes: branchFee });
     if (error) return toast(error.message, true);
-    toast("✅ Package created!"); await renderSuperAdmin();
+    showNewPkgForm = false; toast("✅ Package created!"); await renderSuperAdmin();
   } finally { saBusy = false; }
 }
 
