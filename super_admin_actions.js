@@ -19,6 +19,8 @@ async function saCreateBusiness() {
   const name = document.getElementById("saBizName").value.trim(), waId = document.getElementById("saWaId").value.trim();
   const waPhone = normalizeKePhone(document.getElementById("saWaPhone").value), oPhone = normalizeKePhone(document.getElementById("saOwnerPhone").value);
   const pkgId = document.getElementById("saPkgSelect").value, oName = document.getElementById("saOwnerName").value.trim() || "Business Manager";
+  const branchMode = document.getElementById("saBranchMode")?.value || "SINGLE";
+  const parentId = branchMode === "SEPARATE_WA" ? (document.getElementById("saParentBiz")?.value || null) : null;
   if (!name) return toast("Enter business name", true);
   if (!waPhone || !oPhone) return toast("⚠️ Invalid Kenyan mobile number (use 07..., 01..., or +254...)", true);
   if (saBusinesses.some(b => (b.business_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Business already exists!", true);
@@ -29,13 +31,13 @@ async function saCreateBusiness() {
 
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
-    const payload = { business_name: name, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), ui_labels: preset, is_open_now: true, ...buildPayloadFromPackage(pkg) };
+    const payload = { business_name: name, branch_mode: branchMode, parent_business_id: parentId, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), ui_labels: preset, is_open_now: true, ...buildPayloadFromPackage(pkg) };
     const { data: newBiz, error } = await db.from("businesses").insert(payload).select().single();
     if (error) return toast(error.message, true);
     const { data: uRes, error: uErr } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "ADD", p_business_id: newBiz.business_id, p_phone: oPhone, p_name: oName, p_role: "OWNER" });
     if (uErr || !uRes?.ok) return toast(uErr?.message || uRes?.error || "Owner creation failed", true);
     await notifyUserEvent("CREATED", oPhone, oName, "OWNER", name, uRes.pin);
-    alert("✅ Merchant Created!\n\nBusiness: " + name + "\nPackage: " + (pkg ? pkg.package_name : "Default") + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
+    alert("✅ Merchant Created!\n\nBusiness: " + name + "\nMode: " + branchMode + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
     saSubTab = "LIST"; await renderSuperAdmin();
   } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Send PIN"; } }
 }
