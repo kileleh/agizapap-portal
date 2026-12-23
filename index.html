@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="style.css?v=32" />
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <div id="toast" class="hidden"></div>
-
   <div id="loginScreen">
     <div class="card">
       <h1>⚡ AgizaPap</h1>
@@ -17,78 +17,35 @@
       <input id="loginPhone" type="tel" placeholder="07..., 01..., or +254..." autocomplete="tel" />
       <label class="fld-lbl">Staff / Owner PIN</label>
       <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 Digit PIN" />
-      <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
+      <button id="loginBtn" onclick="if(typeof handleLogin==='function')handleLogin()" class="btn-primary">Sign In to Workspace</button>
     </div>
   </div>
-
   <div id="appScreen" class="hidden">
     <header>
-      <div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <b id="bizTitle" style="font-size:17px;">Workspace</b>
-          <span id="roleBadge" class="badge">STAFF</span>
-        </div>
-        <div id="staffSubtitle" style="font-size:12px;color:var(--sub);margin-top:3px;"></div>
-      </div>
-      <button id="logoutBtn" class="btn-exit">Exit</button>
+      <div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b id="bizTitle" style="font-size:17px;">Workspace</b><span id="roleBadge" class="badge">STAFF</span></div><div id="staffSubtitle" style="font-size:12px;color:var(--sub);margin-top:3px;"></div></div>
+      <button id="logoutBtn" onclick="store.removeItem('agizapap_user');location.reload()" class="btn-exit">Exit</button>
     </header>
-
     <nav id="navTabs"></nav>
-
     <div class="container">
       <div id="tabOrders">
-        <div class="sub-nav">
-          <button id="fltACTIVE" class="tab-btn active">Active</button>
-          <button id="fltUNPAID" class="tab-btn">Open Bills</button>
-          <button id="fltDELIVERED" class="tab-btn">Completed</button>
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:14px;">
-          <input id="orderStartDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" />
-          <input id="orderEndDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" />
-          <button id="clearDateBtn" class="btn-sm" style="height:38px;">Today</button>
-          <span id="countBadge" class="badge" style="white-space:nowrap;">0 items</span>
-        </div>
+        <div class="sub-nav"><button id="fltACTIVE" class="tab-btn active">Active</button><button id="fltUNPAID" class="tab-btn">Open Bills</button><button id="fltDELIVERED" class="tab-btn">Completed</button></div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:14px;"><input id="orderStartDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" /><input id="orderEndDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" /><button id="clearDateBtn" class="btn-sm" style="height:38px;">Today</button><span id="countBadge" class="badge" style="white-space:nowrap;">0 items</span></div>
         <div id="ordersList"></div>
       </div>
-
-      <div id="tabCatalog" class="hidden"></div>
-      <div id="tabSpots" class="hidden"></div>
-      <div id="tabSettings" class="hidden"></div>
-      <div id="tabSuperAdmin" class="hidden"></div>
+      <div id="tabCatalog" class="hidden"></div><div id="tabSpots" class="hidden"></div><div id="tabSettings" class="hidden"></div><div id="tabSuperAdmin" class="hidden"></div>
     </div>
   </div>
-
-  <div id="pinModal" class="modal-overlay hidden">
-    <div class="card" style="max-width:340px;">
-      <h3 style="font-size:17px;font-weight:700;margin-bottom:4px;">🔐 Verify Handover PIN</h3>
-      <p id="pinModalSub" class="sub"></p>
-      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;" />
-      <div class="action-row">
-        <button id="cancelPinBtn" class="act-btn" style="background:var(--pill);color:var(--sub);border:1px solid var(--ibdr);">Cancel</button>
-        <button id="submitPinBtn" class="act-btn" style="background:var(--grn);color:#fff;">Verify & Release</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()">
-    <div class="card" style="max-width:380px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 id="imgModalTitle" style="font-size:15px;font-weight:700;">Item Photo</h3>
-        <button onclick="closePhotoModal()" class="btn-exit" style="height:30px;padding:0 10px;">✕</button>
-      </div>
-      <img id="imgModalPreview" src="" alt="Item Photo" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;" />
-    </div>
-  </div>
-
+  <div id="pinModal" class="modal-overlay hidden"><div class="card" style="max-width:340px;"><h3 style="font-size:17px;font-weight:700;margin-bottom:4px;">🔐 Verify Handover PIN</h3><p id="pinModalSub" class="sub"></p><input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;" /><div class="action-row"><button id="cancelPinBtn" class="act-btn" style="background:var(--pill);color:var(--sub);border:1px solid var(--ibdr);">Cancel</button><button id="submitPinBtn" class="act-btn" style="background:var(--grn);color:#fff;">Verify & Release</button></div></div></div>
+  <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()"><div class="card" style="max-width:380px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 id="imgModalTitle" style="font-size:15px;font-weight:700;">Item Photo</h3><button onclick="closePhotoModal()" class="btn-exit" style="height:30px;padding:0 10px;">✕</button></div><img id="imgModalPreview" src="" alt="Item Photo" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;" /></div></div>
   <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
-
   <script>
-    const v = "31";
+    const v = "32";
     const files = ["app.js", "rider_delivery.js", "rider_gps.js", "owner_catalog.js", "owner_catalog_list.js", "owner_catalog_actions.js", "owner_spots.js", "owner_spots_bands.js", "owner_setup.js", "owner_setup_team.js", "owner_loyalty.js", "owner_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "counter_pay.js", "sa_backup.js", "orders.js"];
     (async () => {
       for (const f of files) {
-        await new Promise((res) => { const s = document.createElement("script"); s.src = f + "?v=" + v; s.onload = res; s.onerror = () => { console.warn("Skipped:", f); res(); }; document.body.appendChild(s); });
+        await new Promise((res) => { const s = document.createElement("script"); s.src = f + "?v=" + v; s.onload = res; s.onerror = res; document.body.appendChild(s); });
       }
+      if (!db && window.supabase) { db = window.supabase.createClient(SUPA_URL, SUPA_KEY); if (typeof wireEvents === "function") wireEvents(); }
     })();
   </script>
 </body>
