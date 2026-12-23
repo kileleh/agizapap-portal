@@ -1,9 +1,13 @@
 const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co", SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
 const USER_ALERT_HOOK = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co/functions/v1/user-alerts";
 const store = window["local" + "Storage"];
-let db = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
-let user = null, biz = {}, bizBranches = new Array(), orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null, loginBusy = false;
+let db = null, user = null, biz = {}, bizBranches = new Array(), orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null, loginBusy = false;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
+
+function getDb() {
+  if (!db && window.supabase) db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  return db;
+}
 
 function getDeviceInfo() {
   let id = store.getItem("agizapap_device_id");
@@ -43,14 +47,15 @@ async function fireUserAlert(event, orderId) {
 
 async function handleLogin() {
   if (loginBusy) return;
-  if (!db && window.supabase) db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  const client = getDb();
+  if (!client) return toast("⚠️ Connection still loading, tap Sign In again", true);
   const rawPhone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
   const brSel = document.getElementById("loginBranchSel"), branchId = brSel && !brSel.classList.contains("hidden") && brSel.value ? brSel.value : null;
   const norm = normalizeKePhone(rawPhone), dev = getDeviceInfo();
   if (!norm || !pin) return toast("Enter a valid Kenyan phone (07.../254...) and PIN", true);
   loginBusy = true; const btn = document.getElementById("loginBtn"); if (btn) { btn.disabled = true; btn.textContent = "Signing in..."; }
   try {
-    const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin, p_device_id: dev.id, p_device_label: dev.label, p_branch_id: branchId });
+    const { data, error } = await client.rpc("verify_staff_login", { p_phone: norm, p_pin: pin, p_device_id: dev.id, p_device_label: dev.label, p_branch_id: branchId });
     if (data?.need_branch && Array.isArray(data.branches)) {
       let sel = document.getElementById("loginBranchSel");
       if (!sel) { sel = document.createElement("select"); sel.id = "loginBranchSel"; btn.parentNode.insertBefore(sel, btn); }
@@ -59,11 +64,11 @@ async function handleLogin() {
     }
     if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid login", true);
     user = data.user; store.setItem("agizapap_user", JSON.stringify(user)); await startApp(true);
-  } finally { loginBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Sign In to Workspace"; } }
+  } catch (e) { toast("⚠️ " + (e.message || "Sign in error"), true); } finally { loginBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Sign In"; } }
 }
 
 async function verifyActiveSession() {
-  if (!user) return;
+  if (!user || !getDb()) return;
   const dev = getDeviceInfo();
   const { data, error } = await db.rpc("verify_staff_session", { p_phone: user.phone, p_device_id: dev.id });
   if (error || !data) return;
@@ -90,6 +95,7 @@ async function switchHeaderLocation(val) {
 }
 
 async function startApp(justLoggedIn) {
+  getDb();
   document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("roleBadge").textContent = user.custom_role_name || user.role;
   document.getElementById("staffSubtitle").textContent = (user.full_name || user.staff_name || "").replace(/\s*\((owner|staff|rider)\)\s*$/i, "").trim();
