@@ -1,5 +1,6 @@
 async function renderSpotsTab() {
   const root = document.getElementById("tabSpots"); root.innerHTML = "";
+  if (typeof renderBranchesCard === "function") await renderBranchesCard(root);
   const hasOnsite = biz.enable_onsite !== false, hasDelivery = biz.enable_delivery !== false, resNoun = lbl("resource_noun", "Spot");
   if (hasOnsite) {
     const { data } = await db.from("business_spots").select("*").eq("business_id", biz.business_id).order("spot_code");
@@ -16,7 +17,7 @@ async function renderSpotsTab() {
     gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">' + pinStatus + '</p><label class="fld-lbl">Maximum Delivery Distance (km)</label><input id="delivMaxKm" type="number" step="0.5" value="' + maxKm + '" /><button onclick="saveShopGpsAndMaxKm()" class="btn-primary">📍 Pin Shop & Save Max Km</button>');
     root.appendChild(gps);
 
-    const bands = typeof getNormalizedBands === "function" ? getNormalizedBands() : [];
+    const bands = typeof getNormalizedBands === "function" ? getNormalizedBands() : new Array();
     const zCard = elCard("🛵 Distance Delivery Bands (Max " + maxKm + " km)");
     zCard.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><div style="flex:1;"><label class="fld-lbl">New Km Breakpoint (≤ ' + maxKm + ')</label><input id="bandToKm" type="number" step="0.5" max="' + maxKm + '" placeholder="e.g. 7" /></div><div style="flex:1;"><label class="fld-lbl">Fee (KES)</label><input id="bandFeeKes" type="number" placeholder="150" /></div></div><button onclick="addDistanceBand()" class="btn-primary">➕ Add / Split Distance Band</button>');
     bands.forEach((b, idx) => {
