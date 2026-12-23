@@ -19,6 +19,7 @@ async function saveBandsToDb(bands, extraPatch = {}) {
   if (error) return toast(error.message, true);
   Object.assign(biz, patch);
   toast("✅ Saved!");
+  if (typeof buildTabs === "function") buildTabs();
   renderSpotsTab();
 }
 
