@@ -17,7 +17,7 @@ function elRow(leftHtml, rightHtml) {
 async function renderSettingsTab(skipFetch) {
   const root = document.getElementById("tabSettings"); root.innerHTML = "";
   const isPaused = biz.is_open_now === false, onsiteLbl = lbl("onsite_label", "Dine-In"), plan = biz.billing_plan || "MONTHLY_RETAINER";
-  if (!skipFetch) { const { data } = await db.from("staff_users").select("*").eq("business_id", biz.business_id).neq("role", "SUPER_ADMIN").order("created_at"); cachedStaff = data || new Array(); }
+  if (!skipFetch) { const { data } = await db.rpc("get_business_staff", { p_actor_id: user.staff_id, p_business_id: biz.business_id }); cachedStaff = data || new Array(); }
 
   const nav = document.createElement("div"); nav.className = "sub-nav"; nav.style.cssText = "grid-column:1 / -1;grid-template-columns:repeat(4,1fr);margin-bottom:12px;";
   nav.innerHTML = [["PLAN", "💎 Plan"], ["HOURS", "⏰ Hours"], ["FLAGS", "⚙️ Features"], ["TEAM", "👥 Team (" + cachedStaff.length + ")"]].map(([k, t]) => '<button onclick="setSetupSub(\'' + k + '\')" class="tab-btn ' + (setupSubTab === k ? "active" : "") + '">' + t + '</button>').join("");
