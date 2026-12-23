@@ -4,23 +4,6 @@ function setSaSub(tab) { if (!saBusy) { saSubTab = tab; renderSuperAdmin(true); 
 function copyText(txt) { if (navigator.clipboard) navigator.clipboard.writeText(txt); toast("Copied: " + txt); }
 function filterSaCards(q) { saQuery = q.toLowerCase().trim(); document.querySelectorAll(".sa-biz-card").forEach(c => { c.style.display = !saQuery || c.dataset.search.includes(saQuery) ? "" : "none"; }); }
 
-async function exportFullBackup() {
-  toast("⏳ Preparing full backup...");
-  const [b, c, s, z, o, p] = await Promise.all([
-    db.from("businesses").select("*"),
-    db.from("catalog_items").select("*"),
-    db.from("business_spots").select("*"),
-    db.from("saved_landmarks").select("*"),
-    db.from("orders").select("*"),
-    db.from("subscription_packages").select("*")
-  ]);
-  const dump = { exported_at: new Date().toISOString(), businesses: b.data || [], catalog_items: c.data || [], business_spots: s.data || [], saved_landmarks: z.data || [], orders: o.data || [], subscription_packages: p.data || [] };
-  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "agizapap_backup_" + new Date().toISOString().slice(0, 10) + ".json";
-  a.click(); toast("✅ Backup downloaded!");
-}
-
 async function renderSuperAdmin(skipFetch) {
   const root = document.getElementById("tabSuperAdmin"); root.innerHTML = "";
   if (!skipFetch) {
@@ -46,7 +29,7 @@ async function renderSuperAdmin(skipFetch) {
   }
 
   const sWrap = document.createElement("div"); sWrap.style.cssText = "grid-column:1 / -1;margin-bottom:4px;display:flex;gap:8px;";
-  sWrap.innerHTML = '<input id="saSearchInput" type="search" value="' + saQuery + '" oninput="filterSaCards(this.value)" placeholder="Search merchants by name or phone..." style="flex:1;margin-bottom:10px;background:#0e1422;border:1px solid #28354d;" /><button onclick="exportFullBackup()" class="btn-sm" style="height:44px;padding:0 12px;background:#182136;border:1px solid #28354d;color:#38bdf8;white-space:nowrap;">📥 Backup JSON</button>';
+  sWrap.innerHTML = '<input id="saSearchInput" type="search" value="' + saQuery + '" oninput="filterSaCards(this.value)" placeholder="Search merchants..." style="flex:1;margin-bottom:10px;background:#0e1422;border:1px solid #28354d;" /><button onclick="exportFullBackup()" class="btn-sm" style="height:44px;padding:0 10px;background:#182136;border:1px solid #28354d;color:#38bdf8;white-space:nowrap;">☁️ Backup</button><input id="restoreFileInp" type="file" accept=".json" style="display:none;" onchange="restoreFullBackup(this)" /><button onclick="document.getElementById(\'restoreFileInp\').click()" class="btn-sm" style="height:44px;padding:0 10px;background:#182136;border:1px solid #28354d;color:#10b981;white-space:nowrap;">📂 Restore</button>';
   root.appendChild(sWrap);
 
   saBusinesses.forEach(b => {
