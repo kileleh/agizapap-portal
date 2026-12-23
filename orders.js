@@ -19,15 +19,21 @@ function showTab(id) {
     if (el) el.classList.toggle("hidden", t !== id);
     if (nb) nb.classList.toggle("active", t === id);
   });
-  if (id === "Orders") loadOrders();
+  if (id === "Orders") renderOrders();
   if (id === "Catalog" && typeof renderCatalogTab === "function") renderCatalogTab();
   if (id === "Spots" && typeof renderSpotsTab === "function") renderSpotsTab();
   if (id === "Settings" && typeof renderSettingsTab === "function") renderSettingsTab();
 }
 
-async function loadAllData() {
-  const { data: b } = await db.from("businesses").select("*").eq("business_id", user.business_id).single();
-  if (b) { biz = b; buildTabs(); }
+async function loadAllData(skipTabReset) {
+  const [bRes, brRes] = await Promise.all([
+    db.from("businesses").select("*").eq("business_id", user.business_id).single(),
+    db.from("business_branches").select("branch_id,branch_name").eq("business_id", user.business_id).order("created_at")
+  ]);
+  if (bRes.data) biz = bRes.data;
+  bizBranches = brRes.data || new Array();
+  renderHeaderLocationPicker();
+  if (!skipTabReset) buildTabs();
   await loadOrders();
 }
 
@@ -83,8 +89,8 @@ function openPinVerify(id, num) {
   document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden");
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-  db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+function bootPortal() {
+  if (!db && window.supabase) db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
   ["ACTIVE", "UNPAID", "DELIVERED"].forEach(f => {
     const b = document.getElementById("flt" + f);
     if (b) b.onclick = () => { filter = f; ["ACTIVE", "UNPAID", "DELIVERED"].forEach(x => document.getElementById("flt" + x)?.classList.toggle("active", x === f)); renderOrders(); };
@@ -103,4 +109,4 @@ window.addEventListener("DOMContentLoaded", () => {
   };
   const saved = store.getItem("agizapap_user");
   if (saved) { try { user = JSON.parse(saved); startApp(); } catch (e) { store.removeItem("agizapap_user"); } }
-});
+}
