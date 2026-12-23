@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>AgizaPap Portal</title>
-  <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '" />');</script>
+  <link rel="stylesheet" href="style.css?v=2026.1" />
+  <script src="https://jsdelivr.net"></script>
 </head>
 <body>
   <div id="toast" class="hidden"></div>
@@ -39,13 +39,9 @@
   <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()"><div class="card" style="max-width:380px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 id="imgModalTitle" style="font-size:15px;font-weight:700;">Item Photo</h3><button onclick="closePhotoModal()" class="btn-exit" style="height:30px;padding:0 10px;">✕</button></div><img id="imgModalPreview" src="" alt="Item Photo" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;" /></div></div>
   <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
   <script>
-    const v = Date.now();
+    const V = "2026.1";
     const files = ["app.js", "rider_delivery.js", "rider_gps.js", "owner_catalog.js", "owner_catalog_list.js", "owner_catalog_actions.js", "owner_spots.js", "owner_spots_bands.js", "owner_branches.js", "owner_setup.js", "owner_setup_team.js", "owner_loyalty.js", "owner_actions.js", "owner_team_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "sa_packages.js", "sa_branches.js", "counter_pay.js", "sa_backup.js", "orders.js"];
-    (async () => {
-      for (const f of files) {
-        await new Promise((res) => { const s = document.createElement("script"); s.src = f + "?v=" + v; s.onload = res; s.onerror = res; document.body.appendChild(s); });
-      }
-    })();
+    Promise.all(files.map(f => new Promise(res => { const s = document.createElement("script"); s.src = f + "?v=" + V; s.async = false; s.onload = res; s.onerror = res; document.body.appendChild(s); }))).then(() => { if (typeof bootPortal === "function") bootPortal(); });
   </script>
 </body>
 </html>
