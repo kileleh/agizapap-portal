@@ -24,7 +24,7 @@ function normalizeKePhone(raw) {
 }
 
 function toast(msg, err) {
-  const el = document.getElementById("toast"); el.textContent = msg; el.style.background = err ? "#e11d48" : "#059669";
+  const el = document.getElementById("toast"); el.textContent = msg; el.style.background = err ? "#e11d48" : "#1d4ed8";
   el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3200);
 }
 
@@ -42,9 +42,19 @@ async function fireUserAlert(event, orderId) {
 
 async function handleLogin() {
   const rawPhone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
+  const brSel = document.getElementById("loginBranchSel"), branchId = brSel && !brSel.classList.contains("hidden") && brSel.value ? brSel.value : null;
   const norm = normalizeKePhone(rawPhone), dev = getDeviceInfo();
   if (!norm || !pin) return toast("Enter a valid Kenyan phone (07.../254...) and PIN", true);
-  const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin, p_device_id: dev.id, p_device_label: dev.label });
+  const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin, p_device_id: dev.id, p_device_label: dev.label, p_branch_id: branchId });
+  if (data?.need_branch && Array.isArray(data.branches)) {
+    let sel = document.getElementById("loginBranchSel");
+    if (!sel) {
+      sel = document.createElement("select"); sel.id = "loginBranchSel";
+      const btn = document.getElementById("loginBtn"); btn.parentNode.insertBefore(sel, btn);
+    }
+    sel.innerHTML = data.branches.map(b => '<option value="' + b.branch_id + '">🏢 ' + b.branch_name + '</option>').join("");
+    sel.classList.remove("hidden"); return toast("🏢 Select your branch below and tap Sign In");
+  }
   if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid login", true);
   user = data.user; store.setItem("agizapap_user", JSON.stringify(user)); startApp();
 }
@@ -58,13 +68,28 @@ async function verifyActiveSession() {
   if (user.role !== "SUPER_ADMIN" && biz && biz.subscription_status === "SUSPENDED") return forceLogout("⛔ Business suspended. Contact AgizaPap Support.");
 }
 
+async function renderOwnerBranchSwitcher() {
+  let bar = document.getElementById("ownerBranchBar");
+  if (!user || user.role !== "OWNER" || !biz?.business_id) { if (bar) bar.remove(); return; }
+  const { data: brs } = await db.from("business_branches").select("branch_id,branch_name,is_active").eq("business_id", biz.business_id).order("created_at");
+  const list = brs || [];
+  if (!list.length) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement("select"); bar.id = "ownerBranchBar";
+    bar.style.cssText = "height:32px;font-size:12px;padding:0 8px;margin:4px 0 0 0;width:auto;max-width:210px;background:#182136;border:1px solid #28354d;border-radius:8px;color:#a5b4fc;font-weight:700;";
+    bar.onchange = () => { user.branch_id = bar.value || null; store.setItem("agizapap_user", JSON.stringify(user)); loadOrders(); };
+    document.getElementById("staffSubtitle").after(bar);
+  }
+  bar.innerHTML = '<option value="">🏢 All Branches (' + list.length + ')</option>' + list.map(b => '<option value="' + b.branch_id + '"' + (user.branch_id === b.branch_id ? " selected" : "") + '>🏢 ' + b.branch_name + (b.is_active === false ? " (Inactive)" : "") + '</option>').join("");
+}
+
 async function startApp() {
   document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("roleBadge").textContent = user.custom_role_name || user.role;
   document.getElementById("staffSubtitle").textContent = (user.full_name || user.staff_name || "").replace(/\s*\((owner|staff|rider)\)\s*$/i, "").trim();
   await verifyActiveSession();
   if (user.role === "SUPER_ADMIN") { document.getElementById("bizTitle").textContent = "AgizaPap Platform HQ"; document.getElementById("navTabs").classList.add("hidden"); showTab("SuperAdmin"); if (typeof renderSuperAdmin === "function") await renderSuperAdmin(); return; }
-  document.getElementById("navTabs").classList.remove("hidden"); buildTabs(); await loadAllData();
+  document.getElementById("navTabs").classList.remove("hidden"); buildTabs(); await loadAllData(); await renderOwnerBranchSwitcher();
   db.channel("live-sync-" + user.business_id).on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "business_id=eq." + user.business_id }, loadOrders).on("postgres_changes", { event: "UPDATE", schema: "public", table: "businesses", filter: "business_id=eq." + user.business_id }, loadAllData).on("postgres_changes", { event: "*", schema: "public", table: "staff_users", filter: "phone=eq." + user.phone }, verifyActiveSession).subscribe();
   if (syncTimer) clearInterval(syncTimer);
   syncTimer = setInterval(() => { if (!document.hidden && user) { verifyActiveSession(); if (user.role !== "SUPER_ADMIN") loadOrders(); } }, 15000);
