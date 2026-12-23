@@ -3,18 +3,19 @@ const fmtOrderTime=i=>new Date(i).toLocaleString("en-KE",{timeZone:"Africa/Nairo
 let startDate=eatDateStr(),endDate=eatDateStr();
 
 function buildTabs(){
+  const p=typeof getUserPerms==="function"?getUserPerms():{can_manage_menu:user.role==="OWNER"};
   const tabs=[{id:"Orders",label:"📋 "+lbl("order_noun","Orders")}];
-  if(user.role==="OWNER"){
+  if(user.role==="OWNER"||p.can_manage_menu){
     tabs.push({id:"Catalog",label:"🏷️ "+lbl("catalog_noun","Catalog")});
     const on=!biz||biz.enable_onsite!==false,del=!biz||biz.enable_delivery!==false;
     if(on||del){const r=lbl("resource_noun","Spot");tabs.push({id:"Spots",label:"📍 "+(on&&del?r+"s & Zones":on?r+"s":"Zones")});}
-    tabs.push({id:"Settings",label:"⚙️ Setup"});
   }
+  if(user.role==="OWNER")tabs.push({id:"Settings",label:"⚙️ Setup"});
   document.getElementById("navTabs").innerHTML=tabs.map((t,i)=>'<button onclick="showTab(\''+t.id+'\')" id="btn'+t.id+'" class="tab-btn '+(i===0?"active":"")+'">'+t.label+'</button>').join("");
 }
 
 function showTab(id){["Orders","Catalog","Spots","Settings","SuperAdmin"].forEach(t=>{const el=document.getElementById("tab"+t);if(el)el.classList.toggle("hidden",t!==id);const b=document.getElementById("btn"+t);if(b)b.className="tab-btn"+(t===id?" active":"");});}
-async function loadAllData(){const res=await db.from("businesses").select("*").eq("business_id",user.business_id).single();if(res.data){biz=res.data;document.getElementById("bizTitle").textContent=biz.business_name;await verifyActiveSession();}buildTabs();await loadOrders();if(user.role==="OWNER"&&typeof renderOwner==="function")await renderOwner();}
+async function loadAllData(){const res=await db.from("businesses").select("*").eq("business_id",user.business_id).single();if(res.data){biz=res.data;document.getElementById("bizTitle").textContent=biz.business_name;await verifyActiveSession();}buildTabs();await loadOrders();const p=typeof getUserPerms==="function"?getUserPerms():{};if((user.role==="OWNER"||p.can_manage_menu)&&typeof renderOwner==="function")await renderOwner();}
 
 async function loadOrders(){
   let q=db.from("orders").select("*").eq("business_id",user.business_id).order("created_at",{ascending:false});
@@ -27,10 +28,20 @@ async function loadOrders(){
 function setFilter(f){filter=f;["ACTIVE","UNPAID","DELIVERED"].forEach(k=>{document.getElementById("flt"+k).className="tab-btn"+(k===f?" active":"");});renderOrders();}
 
 function renderOrders(){
+  const p=typeof getUserPerms==="function"?getUserPerms():{is_rider:user.role==="RIDER",can_collect_cash:user.role!=="RIDER"};
   const closed=["DELIVERED","COMPLETED","CANCELLED","FAILED_DELIVERY"],q=(typeof orderQuery==="string"?orderQuery:"").toLowerCase().trim();
   const list=orders.filter(o=>{
     const s=(o.order_status||"PENDING").toUpperCase(),paid=Boolean(o.mpesa_receipt)||["NEW_PAID","PAID","PREPARING","READY","OUT_FOR_DELIVERY","DELIVERED","FAILED_DELIVERY"].includes(s),isDineInCounter=s==="UNPAID_COUNTER"&&o.order_type==="ON_SITE";
-    if(user.role==="RIDER")return filter==="DELIVERED"?closed.includes(s):(o.order_type==="DELIVERY"&&["READY","OUT_FOR_DELIVERY","NEW_PAID","PREPARING"].includes(s));
+    if(p.is_rider){
+      if(filter==="DELIVERED")return closed.includes(s)&&o.assigned_rider_id===user.staff_id;
+      if(o.order_type!=="DELIVERY")return false;
+      if(s==="OUT_FOR_DELIVERY")return o.assigned_rider_id===user.staff_id;
+      if(s==="READY"){
+        const expired=!o.booked_at||(Date.now()-new Date(o.booked_at).getTime())>5*60000;
+        return !o.booked_by_rider_id||expired||o.booked_by_rider_id===user.staff_id;
+      }
+      return false;
+    }
     const tabOk=filter==="DELIVERED"?closed.includes(s):(filter==="UNPAID"?(!paid&&!closed.includes(s)):((paid||isDineInCounter)&&!closed.includes(s)));
     return tabOk&&(!q||String(o.order_number||"").includes(q)||String(o.customer_phone||"").includes(q)||String(o.recipient_phone||"").includes(q)||String(o.recipient_name||"").toLowerCase().includes(q));
   });
@@ -43,7 +54,7 @@ function renderOrders(){
     const failHtml=s==="FAILED_DELIVERY"?'<div style="margin-top:8px;color:#fca5a5;font-size:12px;">⚠️ '+(o.delivery_fail_reason||"Delivery failed")+'</div>':'';
     const recipHtml=o.order_type==="DELIVERY"&&o.recipient_name?'<div style="font-size:12px;color:#e2e8f0;margin-top:4px;">👤 Recipient: <b>'+o.recipient_name+'</b> (+'+(o.recipient_phone||o.customer_phone)+')</div>':'';
     const delivTag=o.order_type==="DELIVERY"&&o.delivery_fee_kes>0?'<div style="font-size:11px;color:#38bdf8;margin-top:4px;">🛵 Delivery Fee: KES '+o.delivery_fee_kes+' ('+(o.delivery_fee_status||"PENDING")+')</div>':'';
-    const counterBtn=!paid&&!closed.includes(s)&&user.role!=="RIDER"?'<button onclick="collectCounterPay(\''+o.order_id+'\')" class="act-btn" style="background:#10b981;color:#fff;">💵 Paid at Counter</button>':'';
+    const counterBtn=!paid&&!closed.includes(s)&&p.can_collect_cash?'<button onclick="collectCounterPay(\''+o.order_id+'\')" class="act-btn" style="background:#10b981;color:#fff;">💵 Paid at Counter</button>':'';
     const undoBtn=o.payment_method==="COUNTER"&&s==="NEW_PAID"&&(user.role==="OWNER"||o.paid_by_staff_id===user.staff_id)?'<button onclick="undoCounterPay(\''+o.order_id+'\','+o.order_number+')" class="act-btn" style="background:rgba(239,68,68,0.14);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);">↩️ Undo Counter Pay</button>':'';
     const btns=(typeof buildOrderActions==="function"?buildOrderActions(o,s,closed):"")+counterBtn+undoBtn;
     return '<div class="order-card"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:800;font-size:16px;">No. '+o.order_number+' <small style="color:#94a3b8;font-size:12px;">('+s+')</small>'+cashTag+'</span><span style="color:#10b981;font-weight:800;">KES '+Number(o.total_kes).toLocaleString()+'</span></div><div style="font-size:12px;color:#94a3b8;margin-top:6px;">🕒 '+fmtOrderTime(o.created_at)+' • '+where+' • +'+o.customer_phone+'</div>'+recipHtml+delivTag+'<div class="items-box">'+items.map(i=>'<div>• <b>'+i.qty+'x</b> '+i.item_name+'</div>').join("")+'</div>'+rateHtml+failHtml+(btns?'<div class="action-row" style="flex-wrap:wrap;">'+btns+'</div>':'')+'</div>';
