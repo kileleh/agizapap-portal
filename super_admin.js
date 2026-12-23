@@ -3,7 +3,6 @@ let saBusy = false, saSubTab = "LIST", saQuery = "", saBusinesses = new Array(),
 function setSaSub(tab) { if (!saBusy) { saSubTab = tab; renderSuperAdmin(true); } }
 function copyText(txt) { if (navigator.clipboard) navigator.clipboard.writeText(txt); toast("Copied: " + txt); }
 function filterSaCards(q) { saQuery = q.toLowerCase().trim(); document.querySelectorAll(".sa-biz-card").forEach(c => { c.style.display = !saQuery || c.dataset.search.includes(saQuery) ? "" : "none"; }); }
-function toggleSaParentBox(val) { const el = document.getElementById("saParentBox"); if (el) el.classList.toggle("hidden", val !== "SEPARATE_WA"); }
 
 async function renderSuperAdmin(skipFetch) {
   const root = document.getElementById("tabSuperAdmin"); root.innerHTML = "";
@@ -23,10 +22,15 @@ async function renderSuperAdmin(skipFetch) {
   if (saSubTab === "PKGS") { if (typeof renderPackagesSubTab === "function") renderPackagesSubTab(root); return; }
 
   if (saSubTab === "ADD") {
-    const pkgOpts = saPackages.filter(p => p.is_active !== false).map(p => '<option value="' + p.package_id + '">' + p.package_name + ' — ' + (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% fee" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo") + '</option>').join("");
-    const parentOpts = '<option value="">None (This is Head Office)</option>' + saBusinesses.filter(b => b.branch_mode === "SEPARATE_WA" && !b.parent_business_id).map(b => '<option value="' + b.business_id + '">' + b.business_name + '</option>').join("");
-    const ob = elCard("🚀 Onboard New Business");
-    ob.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Business Name</label><input id="saBizName" placeholder="e.g. 82 Hotel - Kimulot" /><label class="fld-lbl">Industry Preset</label><select id="saPreset"><option value="FOOD">🍽️ Restaurant / Hotel</option><option value="SALON">💇 Salon / Barber</option><option value="RETAIL">🛒 Retail / Gas / Shop</option><option value="WASH">🚗 Car Wash / Bay</option></select><label class="fld-lbl">Branch Setup Mode</label><select id="saBranchMode" onchange="toggleSaParentBox(this.value)"><option value="SINGLE">🏪 Single Location</option><option value="SHARED_WA">🏢 Multi-Branch (Shared WhatsApp Number)</option><option value="SEPARATE_WA">🔗 Multi-Branch (Separate WhatsApp Numbers)</option></select><div id="saParentBox" class="hidden"><label class="fld-lbl">Link to Head Office (Optional)</label><select id="saParentBiz">' + parentOpts + '</select></div><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">WhatsApp Phone</label><input id="saWaPhone" type="tel" placeholder="0725208020" /></div><div style="flex:1;"><label class="fld-lbl">Meta Phone ID</label><input id="saWaId" placeholder="15419325689..." /></div></div><label class="fld-lbl">Agreed Subscription Package</label><select id="saPkgSelect">' + pkgOpts + '</select><label class="fld-lbl">Initial Owner Title & Phone (PIN auto-generated)</label><input id="saOwnerName" placeholder="Owner Title (e.g. Manager)" /><input id="saOwnerPhone" type="tel" placeholder="Owner Login Phone (07...)" /><button onclick="saCreateBusiness()" id="saCreateBtn" class="btn-primary">Create Merchant & Send PIN</button>');
+    const activePkgs = saPackages.filter(p => p.is_active !== false);
+    if (!activePkgs.length) {
+      const emptyCard = elCard("📦 Create a Subscription Package First");
+      emptyCard.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#94a3b8;margin-bottom:12px;">Every main business must be assigned a subscription package. Create at least one package first.</p><button onclick="setSaSub(\'PKGS\')" class="btn-primary">➕ Go to Packages</button>');
+      root.appendChild(emptyCard); return;
+    }
+    const pkgOpts = activePkgs.map(p => '<option value="' + p.package_id + '">' + p.package_name + ' — ' + (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% fee" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo") + '</option>').join("");
+    const ob = elCard("🚀 Onboard Main Business");
+    ob.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Main Business Name</label><input id="saBizName" placeholder="e.g. 82 Hotel" /><label class="fld-lbl">Industry Preset</label><select id="saPreset"><option value="FOOD">🍽️ Restaurant / Hotel</option><option value="SALON">💇 Salon / Barber</option><option value="RETAIL">🛒 Retail / Gas / Shop</option><option value="WASH">🚗 Car Wash / Bay</option></select><label class="fld-lbl">Branch Setup Mode</label><select id="saBranchMode"><option value="SINGLE">🏪 Single Location</option><option value="SHARED_WA">🏢 Multi-Branch (Shared WhatsApp Number)</option><option value="SEPARATE_WA">🔗 Multi-Branch (Separate WhatsApp Numbers)</option></select><div style="display:flex;gap:8px;"><div style="flex:1;"><label class="fld-lbl">WhatsApp Phone</label><input id="saWaPhone" type="tel" placeholder="0725208020" /></div><div style="flex:1;"><label class="fld-lbl">Meta Phone ID</label><input id="saWaId" placeholder="15419325689..." /></div></div><label class="fld-lbl">Agreed Subscription Package (Required)</label><select id="saPkgSelect">' + pkgOpts + '</select><label class="fld-lbl">Initial Owner Title & Phone (PIN auto-generated)</label><input id="saOwnerName" placeholder="Owner Title (e.g. Manager)" /><input id="saOwnerPhone" type="tel" placeholder="Owner Login Phone (07...)" /><button onclick="saCreateBusiness()" id="saCreateBtn" class="btn-primary">Create Main Business & Send PIN</button>');
     root.appendChild(ob); return;
   }
 
@@ -39,7 +43,7 @@ async function renderSuperAdmin(skipFetch) {
     const badgeStyle = isSusp ? "color:#fca5a5;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);" : "color:#10b981;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);";
     const exp = b.subscription_expires_at ? new Date(b.subscription_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "N/A";
     const pkg = saPackages.find(p => p.package_id === b.package_id);
-    const modeTag = b.branch_mode && b.branch_mode !== "SINGLE" ? '<span class="badge" style="margin-left:6px;">🏢 ' + (b.branch_mode === "SHARED_WA" ? "Shared-WA Branches" : "Linked Branch") + '</span>' : '';
+    const modeTag = b.branch_mode && b.branch_mode !== "SINGLE" ? '<span class="badge" style="margin-left:6px;">🏢 ' + (b.branch_mode === "SHARED_WA" ? "Shared-WA" : "Multi-WA") + '</span>' : '';
     const pkgTag = pkg ? '<span class="badge" style="margin-left:6px;">📦 ' + pkg.package_name + '</span>' : '';
     const planLine = b.billing_plan === "PER_ORDER" ? "🎟️ Balance: <b>" + (b.order_credits ?? 0) + " credits</b> (KES " + (b.per_order_fee_kes || 20) + "/order)" : b.billing_plan === "COMMISSION" ? "💼 Wallet: <b>KES " + Number(b.order_credits || 0).toLocaleString() + "</b> (" + (b.commission_pct || 0) + "% fee)" : "📅 Expires: <b>" + exp + "</b> (KES " + Number(b.monthly_fee_kes || 3500).toLocaleString() + "/mo)";
     const fullId = String(b.whatsapp_phone_id || ""), shortId = fullId.length > 6 ? "..." + fullId.slice(-6) : (fullId || "Pending");
@@ -52,3 +56,4 @@ async function renderSuperAdmin(skipFetch) {
   });
   if (saQuery) filterSaCards(saQuery);
 }
+
