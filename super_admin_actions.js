@@ -1,16 +1,16 @@
 function buildPayloadFromPackage(pkg) {
-  const p = pkg || { package_id: null, billing_plan: "MONTHLY_RETAINER", rate_kes: 3500, annual_fee_kes: 35000, initial_units: 30 };
-  const plan = p.billing_plan, days = plan === "MONTHLY_RETAINER" ? (Number(p.initial_units) || 30) : 30;
+  const plan = pkg.billing_plan, days = plan === "MONTHLY_RETAINER" ? (Number(pkg.initial_units) || 30) : 30;
   return {
-    package_id: p.package_id || null,
+    package_id: pkg.package_id,
     billing_plan: plan,
     subscription_status: "ACTIVE",
     subscription_expires_at: new Date(Date.now() + days * 86400000).toISOString(),
-    order_credits: plan === "MONTHLY_RETAINER" ? 0 : Number(p.initial_units || 0),
-    monthly_fee_kes: plan === "MONTHLY_RETAINER" ? Number(p.rate_kes || 3500) : 0,
-    annual_fee_kes: plan === "MONTHLY_RETAINER" ? Number(p.annual_fee_kes || Number(p.rate_kes || 3500) * 10) : null,
-    per_order_fee_kes: plan === "PER_ORDER" ? Number(p.rate_kes || 20) : 20,
-    commission_pct: plan === "COMMISSION" ? Number(p.rate_kes || 5) : 0
+    order_credits: plan === "MONTHLY_RETAINER" ? 0 : Number(pkg.initial_units || 0),
+    monthly_fee_kes: plan === "MONTHLY_RETAINER" ? Number(pkg.rate_kes || 3500) : 0,
+    annual_fee_kes: plan === "MONTHLY_RETAINER" ? Number(pkg.annual_fee_kes || Number(pkg.rate_kes || 3500) * 10) : null,
+    per_order_fee_kes: plan === "PER_ORDER" ? Number(pkg.rate_kes || 20) : 20,
+    commission_pct: plan === "COMMISSION" ? Number(pkg.rate_kes || 5) : 0,
+    extra_branch_fee_kes: Number(pkg.extra_branch_fee_kes || 0)
   };
 }
 
@@ -20,24 +20,24 @@ async function saCreateBusiness() {
   const waPhone = normalizeKePhone(document.getElementById("saWaPhone").value), oPhone = normalizeKePhone(document.getElementById("saOwnerPhone").value);
   const pkgId = document.getElementById("saPkgSelect").value, oName = document.getElementById("saOwnerName").value.trim() || "Business Manager";
   const branchMode = document.getElementById("saBranchMode")?.value || "SINGLE";
-  const parentId = branchMode === "SEPARATE_WA" ? (document.getElementById("saParentBiz")?.value || null) : null;
   if (!name) return toast("Enter business name", true);
   if (!waPhone || !oPhone) return toast("⚠️ Invalid Kenyan mobile number (use 07..., 01..., or +254...)", true);
+  const pkg = saPackages.find(p => p.package_id === pkgId);
+  if (!pkg) return toast("⚠️ Create and select a subscription package first!", true);
   if (saBusinesses.some(b => (b.business_name || "").trim().toLowerCase() === name.toLowerCase())) return toast("⚠️ Business already exists!", true);
 
-  const pkg = saPackages.find(p => p.package_id === pkgId);
   const presets = { FOOD: { catalog_noun: "Menu", order_noun: "Orders", resource_noun: "Table", onsite_label: "Dine-In", prep_action_label: "Start Cooking", complete_onsite_label: "Served & Complete" }, SALON: { catalog_noun: "Services", order_noun: "Bookings", resource_noun: "Chair", onsite_label: "In-Shop", prep_action_label: "Start Service", complete_onsite_label: "Finish Session" }, RETAIL: { catalog_noun: "Products", order_noun: "Orders", resource_noun: "Counter", onsite_label: "In-Store", prep_action_label: "Pack Order", complete_onsite_label: "Handed Over" }, WASH: { catalog_noun: "Packages", order_noun: "Jobs", resource_noun: "Wash Bay", onsite_label: "On-Site", prep_action_label: "Start Wash", complete_onsite_label: "Wash Complete" } };
   const preset = presets[document.getElementById("saPreset").value] || presets.FOOD;
 
   saBusy = true; const btn = document.getElementById("saCreateBtn"); if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
   try {
-    const payload = { business_name: name, branch_mode: branchMode, parent_business_id: parentId, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), ui_labels: preset, is_open_now: true, ...buildPayloadFromPackage(pkg) };
+    const payload = { business_name: name, branch_mode: branchMode, parent_business_id: null, whatsapp_display_phone: waPhone, support_phone: oPhone, manager_phone: oPhone, whatsapp_phone_id: waId || ("PENDING_" + Date.now()), ui_labels: preset, is_open_now: true, ...buildPayloadFromPackage(pkg) };
     const { data: newBiz, error } = await db.from("businesses").insert(payload).select().single();
     if (error) return toast(error.message, true);
     const { data: uRes, error: uErr } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "ADD", p_business_id: newBiz.business_id, p_phone: oPhone, p_name: oName, p_role: "OWNER" });
     if (uErr || !uRes?.ok) return toast(uErr?.message || uRes?.error || "Owner creation failed", true);
     await notifyUserEvent("CREATED", oPhone, oName, "OWNER", name, uRes.pin);
-    alert("✅ Merchant Created!\n\nBusiness: " + name + "\nMode: " + branchMode + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
+    alert("✅ Main Business Created!\n\nBusiness: " + name + "\nMode: " + branchMode + "\nOwner Phone: +" + oPhone + "\nAuto-PIN: " + uRes.pin);
     saSubTab = "LIST"; await renderSuperAdmin();
   } finally { saBusy = false; if (btn) { btn.disabled = false; btn.textContent = "Create Merchant & Send PIN"; } }
 }
@@ -60,3 +60,4 @@ async function saTransferOwner(bizId, bizName) {
 }
 
 async function saToggleSuspend(id, suspend) { if (saBusy || !window.confirm(suspend ? "⚠️ Suspend this merchant?" : "Activate this merchant?")) return; saBusy = true; try { const b = saBusinesses.find(x => x.business_id === id); await db.from("businesses").update({ subscription_status: suspend ? "SUSPENDED" : "ACTIVE" }).eq("business_id", id); const { data: res } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "GET_OWNERS", p_business_id: id }); for (const o of (res?.owners || new Array())) { await notifyUserEvent(suspend ? "DEACTIVATED" : "REACTIVATED", o.phone, o.full_name, "OWNER", b ? b.business_name : "Business", ""); } toast(suspend ? "Suspended" : "Activated!"); await renderSuperAdmin(); } finally { saBusy = false; } }
+
