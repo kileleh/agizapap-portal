@@ -35,13 +35,13 @@ function pinSharedBranch(branchId) {
   toast("📡 Getting Branch GPS...");
   navigator.geolocation.getCurrentPosition(async (pos) => {
     await db.from("business_branches").update({ branch_lat: Number(pos.coords.latitude.toFixed(6)), branch_lng: Number(pos.coords.longitude.toFixed(6)) }).eq("branch_id", branchId);
-    toast("📍 Branch GPS updated!"); renderSpotsTab();
+    toast("📍 Branch GPS updated!"); await loadAllData(); renderSpotsTab();
   }, () => toast("⚠️ Enable browser location permission", true), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 async function toggleSharedBranchActive(branchId, nextActive) {
   await db.from("business_branches").update({ is_active: nextActive }).eq("branch_id", branchId);
-  toast(nextActive ? "✅ Branch activated" : "⏸️ Branch deactivated"); renderSpotsTab();
+  toast(nextActive ? "✅ Branch activated" : "⏸️ Branch deactivated"); await loadAllData(true); renderSpotsTab();
 }
 
 function pinLinkedBranch(targetBizId) {
@@ -49,11 +49,11 @@ function pinLinkedBranch(targetBizId) {
   toast("📡 Getting Branch GPS...");
   navigator.geolocation.getCurrentPosition(async (pos) => {
     await db.from("businesses").update({ shop_lat: Number(pos.coords.latitude.toFixed(6)), shop_lng: Number(pos.coords.longitude.toFixed(6)) }).eq("business_id", targetBizId);
-    toast("📍 Branch GPS updated!"); renderSpotsTab();
+    toast("📍 Branch GPS updated!"); await loadAllData(); renderSpotsTab();
   }, () => toast("⚠️ Enable browser location permission", true), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 async function toggleLinkedBranchActive(targetBizId, nextActive) {
   await db.from("businesses").update({ is_open_now: nextActive }).eq("business_id", targetBizId);
-  toast(nextActive ? "✅ Branch activated" : "⏸️ Branch deactivated"); renderSpotsTab();
+  toast(nextActive ? "✅ Branch activated" : "⏸️ Branch deactivated"); await loadAllData(true); renderSpotsTab();
 }
