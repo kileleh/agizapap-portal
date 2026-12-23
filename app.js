@@ -4,6 +4,15 @@ const store = window["local" + "Storage"];
 let db = null, user = null, biz = {}, orders = new Array(), filter = "ACTIVE", pinTarget = null, syncTimer = null;
 const lbl = (k, d) => (biz && biz.ui_labels && biz.ui_labels[k]) || d;
 
+function getDeviceInfo() {
+  let id = store.getItem("agizapap_device_id");
+  if (!id) { id = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase(); store.setItem("agizapap_device_id", id); }
+  const ua = navigator.userAgent || "";
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : "Device";
+  const br = /Edg/i.test(ua) ? "Edge" : /Chrome/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : "Browser";
+  return { id, label: os + " • " + br };
+}
+
 function normalizeKePhone(raw) {
   const s = String(raw || "").replace(/[\s\-()]/g, "");
   if (!/^\+?\d+$/.test(s)) return null;
@@ -33,24 +42,25 @@ async function fireUserAlert(event, orderId) {
 
 async function handleLogin() {
   const rawPhone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
-  const norm = normalizeKePhone(rawPhone);
+  const norm = normalizeKePhone(rawPhone), dev = getDeviceInfo();
   if (!norm || !pin) return toast("Enter a valid Kenyan phone (07.../254...) and PIN", true);
-  const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin });
+  const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin, p_device_id: dev.id, p_device_label: dev.label });
   if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid login", true);
   user = data.user; store.setItem("agizapap_user", JSON.stringify(user)); startApp();
 }
 
 async function verifyActiveSession() {
   if (!user) return;
-  const { data, error } = await db.rpc("verify_staff_session", { p_phone: user.phone });
+  const dev = getDeviceInfo();
+  const { data, error } = await db.rpc("verify_staff_session", { p_phone: user.phone, p_device_id: dev.id });
   if (error || !data) return;
-  if (data.is_active !== true) return forceLogout("⛔ Your account was deactivated or removed.");
+  if (data.is_active !== true) return forceLogout(data.reason || "⛔ Your session ended.");
   if (user.role !== "SUPER_ADMIN" && biz && biz.subscription_status === "SUSPENDED") return forceLogout("⛔ Business suspended. Contact AgizaPap Support.");
 }
 
 async function startApp() {
   document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appScreen").classList.remove("hidden");
-  document.getElementById("roleBadge").textContent = user.role;
+  document.getElementById("roleBadge").textContent = user.custom_role_name || user.role;
   document.getElementById("staffSubtitle").textContent = (user.full_name || user.staff_name || "").replace(/\s*\((owner|staff|rider)\)\s*$/i, "").trim();
   await verifyActiveSession();
   if (user.role === "SUPER_ADMIN") { document.getElementById("bizTitle").textContent = "AgizaPap Platform HQ"; document.getElementById("navTabs").classList.add("hidden"); showTab("SuperAdmin"); if (typeof renderSuperAdmin === "function") await renderSuperAdmin(); return; }
