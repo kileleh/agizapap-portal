@@ -32,9 +32,17 @@ async function markArrivedAtGate(orderId) {
 async function billDeliveryAtGate(orderId, payMethod) {
   try {
     const pos = await getGps(), o = orders.find(x => x.order_id === orderId);
-    if (!biz.shop_lat || !biz.shop_lng) return toast("⚠️ Owner must pin Shop GPS in Spots & Zones first", true);
-    const maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
-    const oneWayKm = calcRoadKm(biz.shop_lat, biz.shop_lng, pos.lat, pos.lng);
+    let originLat = biz.shop_lat, originLng = biz.shop_lng, maxCap = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
+    if (o.branch_id) {
+      const { data: br } = await db.from("business_branches").select("branch_lat,branch_lng,max_delivery_km").eq("branch_id", o.branch_id).maybeSingle();
+      if (br && br.branch_lat && br.branch_lng) {
+        originLat = br.branch_lat;
+        originLng = br.branch_lng;
+        if (br.max_delivery_km) maxCap = Math.max(0.5, Number(br.max_delivery_km));
+      }
+    }
+    if (!originLat || !originLng) return toast("⚠️ Owner must pin Shop/Branch GPS in Spots & Zones first", true);
+    const oneWayKm = calcRoadKm(originLat, originLng, pos.lat, pos.lng);
     if (oneWayKm > maxCap) return toast("⚠️ Gate is " + oneWayKm.toFixed(1) + " km away (exceeds " + maxCap + " km max limit)", true);
 
     const kmMatch = String(o.delivery_address || "").match(/\(~?(\d+(?:\.\d+)?)\s*km\)/i);
