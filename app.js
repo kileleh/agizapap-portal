@@ -35,19 +35,16 @@ async function handleLogin() {
   const rawPhone = document.getElementById("loginPhone").value.trim(), pin = document.getElementById("loginPin").value.trim();
   const norm = normalizeKePhone(rawPhone);
   if (!norm || !pin) return toast("Enter a valid Kenyan phone (07.../254...) and PIN", true);
-  const local0 = "0" + norm.slice(3);
-  const { data, error } = await db.from("staff_users").select("*").in("phone", [norm, local0, "+" + norm]).eq("is_active", true);
-  if (error) return toast(error.message, true);
-  const match = (data || new Array()).find(u => u.staff_pin === pin || u.pin_code === pin);
-  if (!match) return toast("Invalid phone, PIN, or inactive account", true);
-  user = match; store.setItem("agizapap_user", JSON.stringify(match)); startApp();
+  const { data, error } = await db.rpc("verify_staff_login", { p_phone: norm, p_pin: pin });
+  if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid login", true);
+  user = data.user; store.setItem("agizapap_user", JSON.stringify(user)); startApp();
 }
 
 async function verifyActiveSession() {
   if (!user) return;
-  const { data, error } = await db.from("staff_users").select("is_active, role").eq("phone", user.phone).maybeSingle();
-  if (error) return;
-  if (!data || data.is_active !== true) return forceLogout("⛔ Your account was deactivated or removed.");
+  const { data, error } = await db.rpc("verify_staff_session", { p_phone: user.phone });
+  if (error || !data) return;
+  if (data.is_active !== true) return forceLogout("⛔ Your account was deactivated or removed.");
   if (user.role !== "SUPER_ADMIN" && biz && biz.subscription_status === "SUSPENDED") return forceLogout("⛔ Business suspended. Contact AgizaPap Support.");
 }
 
