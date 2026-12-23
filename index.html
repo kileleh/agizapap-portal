@@ -4,86 +4,86 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
 </head>
 <body>
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="hidden"></div>
 
-  <div id="loginScreen" class="login-shell">
-    <div class="card login-card">
-      <div class="brand-row"><div class="logo-box">⚡</div><span class="brand-name">AgizaPap</span></div>
-      <p class="subtitle">Sign in to manage live orders, catalog & operations</p>
-      <input id="loginPhone" type="tel" placeholder="Kenyan Phone (07..., 01..., +254...)" autocomplete="tel" />
+  <div id="loginScreen">
+    <div class="card">
+      <h1>⚡ AgizaPap</h1>
+      <p class="sub">Sign in to manage live orders, catalog & operations</p>
+      <label class="fld-lbl">Kenyan Phone Number</label>
+      <input id="loginPhone" type="tel" placeholder="07..., 01..., or +254..." autocomplete="tel" />
+      <label class="fld-lbl">Staff / Owner PIN</label>
       <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 Digit PIN" />
       <button id="loginBtn" class="btn-primary">Sign In to Workspace</button>
     </div>
   </div>
 
-  <div id="appScreen" class="app-shell hidden">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span id="bizTitle" class="biz-title">Workspace</span>
-            <span id="roleBadge" class="badge">STAFF</span>
-          </div>
-          <div id="staffSubtitle" class="staff-sub"></div>
+  <div id="appScreen" class="hidden">
+    <header>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <b id="bizTitle" style="font-size:17px;">Workspace</b>
+          <span id="roleBadge" class="badge">STAFF</span>
         </div>
-        <button id="logoutBtn" class="btn-exit">Exit</button>
+        <div id="staffSubtitle" style="font-size:12px;color:var(--sub);margin-top:3px;"></div>
       </div>
+      <button id="logoutBtn" class="btn-exit">Exit</button>
     </header>
 
-    <main class="content">
-      <div id="navTabs" class="tabs"></div>
+    <nav id="navTabs"></nav>
 
+    <div class="container">
       <div id="tabOrders">
-        <div class="sub-nav" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
+        <div class="sub-nav">
           <button id="fltACTIVE" class="tab-btn active">Active</button>
           <button id="fltUNPAID" class="tab-btn">Open Bills</button>
           <button id="fltDELIVERED" class="tab-btn">Completed</button>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
-          <input id="orderStartDate" type="date" style="flex:1;margin:0;padding:8px;font-size:12px;" />
-          <input id="orderEndDate" type="date" style="flex:1;margin:0;padding:8px;font-size:12px;" />
-          <button id="clearDateBtn" class="btn-sm" style="height:38px;padding:0 10px;">Today</button>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:14px;">
+          <input id="orderStartDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" />
+          <input id="orderEndDate" type="date" style="flex:1;margin:0;height:38px;font-size:12px;padding:0 8px;" />
+          <button id="clearDateBtn" class="btn-sm" style="height:38px;">Today</button>
           <span id="countBadge" class="badge" style="white-space:nowrap;">0 items</span>
         </div>
-        <div id="ordersList" class="grid-list"></div>
+        <div id="ordersList"></div>
       </div>
 
-      <div id="tabCatalog" class="grid-list hidden"></div>
-      <div id="tabSpots" class="grid-list hidden"></div>
-      <div id="tabSettings" class="grid-list hidden"></div>
-      <div id="tabSuperAdmin" class="grid-list hidden"></div>
-    </main>
+      <div id="tabCatalog" class="hidden"></div>
+      <div id="tabSpots" class="hidden"></div>
+      <div id="tabSettings" class="hidden"></div>
+      <div id="tabSuperAdmin" class="hidden"></div>
+    </div>
   </div>
 
-  <div id="pinModal" class="modal hidden">
-    <div class="card modal-card">
+  <div id="pinModal" class="modal-overlay hidden">
+    <div class="card" style="max-width:340px;">
       <h3 style="font-size:17px;font-weight:700;margin-bottom:4px;">🔐 Verify Handover PIN</h3>
-      <p id="pinModalSub" class="subtitle"></p>
-      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" class="pin-box" />
+      <p id="pinModalSub" class="sub"></p>
+      <input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;" />
       <div class="action-row">
-        <button id="cancelPinBtn" class="act-btn" style="background:#182136;color:#cbd5e1;border:1px solid #28354d;">Cancel</button>
-        <button id="submitPinBtn" class="act-btn" style="background:#10b981;color:#fff;">Verify & Release</button>
+        <button id="cancelPinBtn" class="act-btn" style="background:var(--pill);color:var(--sub);border:1px solid var(--ibdr);">Cancel</button>
+        <button id="submitPinBtn" class="act-btn" style="background:var(--grn);color:#fff;">Verify & Release</button>
       </div>
     </div>
   </div>
 
-  <div id="imgModal" class="modal hidden" onclick="if(event.target===this)closePhotoModal()">
-    <div class="card modal-card" style="max-width:380px;">
+  <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()">
+    <div class="card" style="max-width:380px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="imgModalTitle" style="font-size:15px;font-weight:700;">Item Photo</h3>
-        <button onclick="closePhotoModal()" class="btn-exit" style="padding:5px 10px;">✕</button>
+        <button onclick="closePhotoModal()" class="btn-exit" style="height:30px;padding:0 10px;">✕</button>
       </div>
       <img id="imgModalPreview" src="" alt="Item Photo" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;" />
     </div>
   </div>
 
-  <div id="saEditModal" class="modal hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
+  <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
 
   <script>
-    const v = "29";
+    const v = "30";
     const files = ["app.js", "rider_delivery.js", "rider_gps.js", "owner_catalog.js", "owner_catalog_list.js", "owner_catalog_actions.js", "owner_spots.js", "owner_spots_bands.js", "owner_setup.js", "owner_setup_team.js", "owner_loyalty.js", "owner_actions.js", "super_admin.js", "super_admin_actions.js", "super_admin_edit.js", "counter_pay.js", "sa_backup.js", "orders.js"];
     (async () => {
       for (const f of files) {
