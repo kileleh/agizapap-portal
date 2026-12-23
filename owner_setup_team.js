@@ -64,7 +64,7 @@ async function renderTeamSubTab(root) {
   cachedStaff.forEach(u => {
     const act = u.is_active !== false, rLabel = u.custom_role_name || u.role;
     const devLine = u.role !== "OWNER" ? (u.allowed_device_id ? ' • 📱 ' + (u.device_label || 'Locked') : ' • 🔓 Unlocked') : '';
-    const devBtn = u.role !== "OWNER" && u.allowed_device_id ? '<button onclick="resetStaffDevice(\'' + u.phone + '\')" class="btn-sm btn-util" title="Unlock Device">📱</button>' : '';
+    const devBtn = u.role !== "OWNER" && u.allowed_device_id ? '<button onclick="resetStaffDevice(\'' + u.phone + '\')" class="btn-sm btn-util" title="Unlock Device">📱 Unlock</button>' : '';
     const btns = u.role !== "OWNER" ? '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">' + devBtn + '<button onclick="resetStaffPin(\'' + u.phone + '\')" class="btn-sm btn-util">🔄 PIN</button><button onclick="toggleStaffActive(\'' + u.phone + '\',' + (!act) + ')" class="' + (act ? "btn-sm btn-nav" : "btn-exit") + '" style="height:32px;padding:0 10px;">' + (act ? "Active" : "Disabled") + '</button></div>' : '';
     stf.appendChild(elRow('<div><b>' + (u.staff_name || u.full_name) + '</b> <span class="badge">' + rLabel + '</span><div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + u.phone + ' • PIN: ' + (u.staff_pin || u.pin_code) + devLine + '</div></div>', btns));
   });
