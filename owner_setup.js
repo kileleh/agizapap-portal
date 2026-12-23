@@ -30,13 +30,13 @@ async function renderSettingsTab(skipFetch) {
     let balHtml = "", payHtml = "";
     if (plan === "PER_ORDER") {
       balHtml = '🎟️ Remaining Balance: <b>' + (biz.order_credits ?? 0) + ' order credits</b> (KES ' + ordRate + '/order)';
-      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="50">50 Credits (KES ' + (50 * ordRate).toLocaleString() + ')</option><option value="100" selected>100 Credits (KES ' + (100 * ordRate).toLocaleString() + ')</option><option value="250">250 Credits (KES ' + (250 * ordRate).toLocaleString() + ')</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn" style="flex:0 0 44%;background:#10b981;color:#fff;height:46px;">📲 M-Pesa Top-Up</button></div>';
+      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="50">50 Credits (KES ' + (50 * ordRate).toLocaleString() + ')</option><option value="100" selected>100 Credits (KES ' + (100 * ordRate).toLocaleString() + ')</option><option value="250">250 Credits (KES ' + (250 * ordRate).toLocaleString() + ')</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn btn-pay" style="flex:0 0 44%;height:46px;">📲 M-Pesa Top-Up</button></div>';
     } else if (plan === "COMMISSION") {
       balHtml = '💼 Commission Wallet: <b>KES ' + Number(biz.order_credits || 0).toLocaleString() + '</b> (' + (biz.commission_pct || 0) + '% per paid order)';
-      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="500">Load KES 500</option><option value="1000" selected>Load KES 1,000</option><option value="2500">Load KES 2,500</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn" style="flex:0 0 44%;background:#10b981;color:#fff;height:46px;">📲 M-Pesa Top-Up</button></div>';
+      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="500">Load KES 500</option><option value="1000" selected>Load KES 1,000</option><option value="2500">Load KES 2,500</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn btn-pay" style="flex:0 0 44%;height:46px;">📲 M-Pesa Top-Up</button></div>';
     } else {
       balHtml = '📅 Active Until: <b>' + exp + '</b>';
-      payHtml = '<div class="action-row" style="margin-top:12px;"><button onclick="initiateBillingTopup(30,' + moFee + ')" class="act-btn" style="background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.4);">📲 +30 Days (KES ' + moFee.toLocaleString() + ')</button><button onclick="initiateBillingTopup(365,' + yrFee + ')" class="act-btn" style="background:#10b981;color:#fff;">🌟 +365 Days (KES ' + yrFee.toLocaleString() + ')</button></div>';
+      payHtml = '<div class="action-row" style="margin-top:12px;"><button onclick="initiateBillingTopup(30,' + moFee + ')" class="act-btn btn-pay">📲 +30 Days (KES ' + moFee.toLocaleString() + ')</button><button onclick="initiateBillingTopup(365,' + yrFee + ')" class="act-btn btn-create">🌟 +365 Days (KES ' + yrFee.toLocaleString() + ')</button></div>';
     }
     sub.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#cbd5e1;">' + balHtml + '</p>' + payHtml);
     root.appendChild(sub);
@@ -46,10 +46,10 @@ async function renderSettingsTab(skipFetch) {
     root.appendChild(hrs);
   } else if (setupSubTab === "FLAGS") {
     const tog = elCard("⚙️ Business Feature Toggles");
-    tog.appendChild(elRow('<span style="font-weight:600;">⏸️ Operations Paused</span>', '<button id="tog_is_open_now" onclick="toggleBizFlag(\'is_open_now\',' + isPaused + ')" class="btn-sm" style="background:' + (isPaused ? "#ef4444" : "#182136") + ';color:#fff;border:none;min-width:64px;height:36px;">' + (isPaused ? "ON" : "OFF") + '</button>'));
+    tog.appendChild(elRow('<span style="font-weight:600;">⏸️ Operations Paused</span>', '<button id="tog_is_open_now" onclick="toggleBizFlag(\'is_open_now\',' + isPaused + ')" class="' + (isPaused ? "btn-exit" : "btn-sm") + '" style="min-width:64px;height:36px;">' + (isPaused ? "ON" : "OFF") + '</button>'));
     [["enforce_device_lock", "📱 Lock Staff to 1 Device"], ["dinein_pay_first", "💳 Pay First (" + onsiteLbl + ")"], ["enable_counter_pay", "💵 Allow Cash / Counter Pay"], ["enable_onsite", "🏠 Enable " + onsiteLbl + " / On-Site"], ["enable_pickup", "🛍️ Enable Pickup / Takeaway"], ["enable_delivery", "🛵 Enable Delivery Mode"], ["enable_item_images", "🖼️ Enable Catalog Photos"], ["track_inventory_qty", "📦 Track Live Stock Qty"], ["enable_loyalty", "🎁 Customer Loyalty Points"], ["share_loyalty_branches", "🔗 Share Loyalty Across Branches"]].forEach(([col, label]) => {
       const isOn = ["track_inventory_qty", "enable_loyalty", "share_loyalty_branches"].includes(col) ? biz[col] === true : biz[col] !== false;
-      tog.appendChild(elRow('<span style="font-weight:600;">' + label + '</span>', '<button id="tog_' + col + '" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="btn-sm" style="background:' + (isOn ? "#10b981" : "#182136") + ';color:#fff;border:none;min-width:64px;height:36px;">' + (isOn ? "ON" : "OFF") + '</button>'));
+      tog.appendChild(elRow('<span style="font-weight:600;">' + label + '</span>', '<button id="tog_' + col + '" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="' + (isOn ? "btn-sm btn-create" : "btn-sm") + '" style="min-width:64px;height:36px;">' + (isOn ? "ON" : "OFF") + '</button>'));
     });
     root.appendChild(tog);
     if (typeof renderLoyaltyRulesCard === "function") renderLoyaltyRulesCard(root);
