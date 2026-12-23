@@ -33,7 +33,7 @@ function renderPackagesSubTab(root) {
   }
 
   const listCard = elCard("📦 Available Packages (" + saPackages.length + ")");
-  listCard.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">📦 Available Packages (' + saPackages.length + ')</h3><button onclick="toggleNewPkgForm()" class="btn-sm" style="background:#10b981;color:#fff;border:none;">+ New Package</button></div>';
+  listCard.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">📦 Available Packages (' + saPackages.length + ')</h3><button onclick="toggleNewPkgForm()" class="btn-sm btn-create">+ New Package</button></div>';
   saPackages.forEach(p => {
     const bFee = Number(p.extra_branch_fee_kes || 0), brTag = p.billing_plan !== "MONTHLY_RETAINER" ? " • Shared Branch Pool" : (bFee > 0 ? " • +KES " + bFee.toLocaleString() + "/branch" : " • Branches Free");
     const desc = (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order • " + p.initial_units + " starter credits" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% per order • Owner M-Pesa wallet" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo (KES " + Number(p.annual_fee_kes || p.rate_kes * 10).toLocaleString() + "/yr) • " + p.initial_units + " days") + brTag;
