@@ -1,15 +1,32 @@
 let cachedBizRoles = [];
 
+function adjMaxOrd(delta) {
+  const inp = document.getElementById("rpMax"), lblEl = document.getElementById("rpMaxVal");
+  if (!inp || !lblEl) return;
+  const next = Math.max(0, (Number(inp.value) || 0) + delta);
+  inp.value = next; lblEl.textContent = next;
+}
+
 async function renderTeamSubTab(root) {
   const { data: rData } = await db.from("business_roles").select("*").eq("business_id", biz.business_id).order("created_at");
   cachedBizRoles = rData || [];
 
   const pinCard = elCard("🔐 My Security (Change PIN)");
-  pinCard.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:8px;"><input id="myNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 Digit PIN" style="flex:1;" /><button onclick="changeMyPin()" class="btn-primary" style="width:38%;height:46px;">Update</button></div>');
+  pinCard.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:8px;"><input id="myNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 Digit PIN" style="flex:1;margin:0;" /><button onclick="changeMyPin()" class="btn-primary" style="width:38%;height:46px;">Update</button></div>');
   root.appendChild(pinCard);
 
-  const roleCard = elCard("🏷️ Staff Roles & Tasks (" + cachedBizRoles.length + ")");
-  roleCard.insertAdjacentHTML("beforeend", '<input id="newRoleName" placeholder="Staff Role (e.g. Head Chef, Cashier, Rider)" /><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin:8px 0;color:#cbd5e1;"><label><input type="checkbox" id="rpPrep" style="width:auto;height:auto;margin:0 6px 0 0;" />🔥 Prep / Kitchen</label><label><input type="checkbox" id="rpCash" style="width:auto;height:auto;margin:0 6px 0 0;" />💵 Collect Cash</label><label><input type="checkbox" id="rpDisp" style="width:auto;height:auto;margin:0 6px 0 0;" />✅ Dispatch / Release</label><label><input type="checkbox" id="rpMenu" style="width:auto;height:auto;margin:0 6px 0 0;" />📋 Edit Menu/Spots</label><label><input type="checkbox" id="rpRider" style="width:auto;height:auto;margin:0 6px 0 0;" />🛵 Delivery Rider</label><div>Max Active Orders: <input id="rpMax" type="number" min="0" value="0" style="width:52px;height:28px;padding:4px;margin:0;" /></div></div><button onclick="createCustomRole()" class="btn-primary">Save Staff Role</button>');
+  const permRows = [
+    ["rpPrep", "🔥", "Prep & Kitchen", "Access orders sent to kitchen"],
+    ["rpCash", "💵", "Collect Cash", "Accept payments at counter"],
+    ["rpDisp", "✅", "Dispatch & Release", "Hand over orders to riders & release"],
+    ["rpMenu", "📋", "Edit Menu & Spots", "Update catalog items & table layouts"],
+    ["rpRider", "🛵", "Delivery Rider", "Claim and deliver customer orders"]
+  ].map(([id, ico, title, sub]) => '<label style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #1f293d;cursor:pointer;gap:12px;"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:18px;">' + ico + '</span><div><div style="font-size:13px;font-weight:700;color:#f8fafc;">' + title + '</div><div style="font-size:11px;color:#94a3b8;">' + sub + '</div></div></div><input type="checkbox" id="' + id + '" style="width:20px;height:20px;margin:0;accent-color:#10b981;flex-shrink:0;" /></label>').join("");
+
+  const maxRow = '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid #1f293d;margin-bottom:10px;"><div><div style="font-size:13px;font-weight:700;color:#f8fafc;">Max Active Orders</div><div style="font-size:11px;color:#94a3b8;">Limit simultaneous orders (0 = unlimited)</div></div><div style="display:flex;align-items:center;background:#0e1422;border:1px solid #28354d;border-radius:10px;overflow:hidden;"><input type="hidden" id="rpMax" value="0" /><button type="button" onclick="adjMaxOrd(-1)" style="width:34px;height:34px;background:transparent;border:none;color:#94a3b8;font-size:16px;font-weight:700;cursor:pointer;">−</button><span id="rpMaxVal" style="min-width:28px;text-align:center;font-size:13px;font-weight:800;color:#f8fafc;">0</span><button type="button" onclick="adjMaxOrd(1)" style="width:34px;height:34px;background:transparent;border:none;color:#94a3b8;font-size:16px;font-weight:700;cursor:pointer;">+</button></div></div>';
+
+  const roleCard = elCard("🏷️ Role Permissions (" + cachedBizRoles.length + ")");
+  roleCard.insertAdjacentHTML("beforeend", '<label class="fld-lbl">Role Name</label><input id="newRoleName" placeholder="e.g., Head Chef, Cashier, Rider" />' + permRows + maxRow + '<button onclick="createCustomRole()" class="btn-primary">Save Role</button>');
   cachedBizRoles.forEach(r => {
     const tags = [r.can_prep_orders && "Prep", r.can_collect_cash && "Cash", r.can_dispatch_release && "Release", r.can_manage_menu && "Menu", r.is_rider && "Rider"].filter(Boolean).join(" • ") || "View Only";
     roleCard.appendChild(elRow('<div><b>' + r.role_name + '</b><div style="font-size:11px;color:#38bdf8;">' + tags + (r.max_active_orders > 0 ? ' • Max ' + r.max_active_orders : '') + '</div></div>', '<button onclick="deleteCustomRole(\'' + r.role_id + '\')" class="btn-exit" style="height:30px;">Remove</button>'));
@@ -29,7 +46,7 @@ async function renderTeamSubTab(root) {
 
 async function createCustomRole() {
   const name = document.getElementById("newRoleName").value.trim();
-  if (!name) return toast("Enter a staff role name", true);
+  if (!name) return toast("Enter a role name", true);
   const { error } = await db.from("business_roles").insert({
     business_id: biz.business_id, role_name: name,
     can_prep_orders: document.getElementById("rpPrep").checked,
@@ -40,11 +57,11 @@ async function createCustomRole() {
     max_active_orders: Math.max(0, Number(document.getElementById("rpMax").value) || 0)
   });
   if (error) return toast(error.message, true);
-  toast("✅ Staff role saved!"); renderSettingsTab(true);
+  toast("✅ Role saved!"); renderSettingsTab(true);
 }
 
 async function deleteCustomRole(id) {
-  if (!window.confirm("Remove this staff role?")) return;
+  if (!window.confirm("Remove this role?")) return;
   await db.from("business_roles").delete().eq("role_id", id);
   toast("Role removed"); renderSettingsTab(true);
 }
