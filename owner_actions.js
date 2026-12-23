@@ -26,7 +26,7 @@ async function addSpot() {
   if (!code || !label) return toast("Enter code and label", true);
   if (cachedSpots.some(s => (s.spot_code || "").trim().toLowerCase() === code.toLowerCase() || (s.spot_label || "").trim().toLowerCase() === label.toLowerCase())) return toast("⚠️ Code or label exists!", true);
   togglingBusy = true;
-  try { const { error } = await db.from("business_spots").insert({ business_id: biz.business_id, spot_code: code, spot_label: label, area_zone: zone, is_active: true }); if (error) return toast(error.message, true); toast("Added!"); await renderSpotsTab(); } finally { togglingBusy = false; }
+  try { const { error } = await db.from("business_spots").insert({ business_id: biz.business_id, branch_id: user.branch_id || null, spot_code: code, spot_label: label, area_zone: zone, is_active: true }); if (error) return toast(error.message, true); toast("Added!"); await renderSpotsTab(); } finally { togglingBusy = false; }
 }
 
 async function deleteSpot(id, label) { if (togglingBusy || !window.confirm("⚠️ Remove '" + label + "'?")) return; togglingBusy = true; try { await db.from("business_spots").delete().eq("spot_id", id); toast("Removed"); await renderSpotsTab(); } finally { togglingBusy = false; } }
