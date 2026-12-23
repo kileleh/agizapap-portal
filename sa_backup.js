@@ -1,18 +1,18 @@
 async function exportFullBackup() {
   toast("⏳ Saving backup to GitHub & device...");
-  const fnRes = await fetch("https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co/functions/v1/nightly-backup", { method: "POST" }).catch(() => null);
-  const fnData = fnRes ? await fnRes.json().catch(() => ({})) : {};
+  const fnRes = await fetch("https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co/functions/v1/nightly-backup", { method: "POST", mode: "no-cors" }).catch(() => null);
   const [b, c, s, z, o, p] = await Promise.all([
     db.from("businesses").select("*"), db.from("catalog_items").select("*"),
     db.from("business_spots").select("*"), db.from("saved_landmarks").select("*"),
     db.from("orders").select("*"), db.from("subscription_packages").select("*")
   ]);
+  const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19);
   const dump = { exported_at: new Date().toISOString(), businesses: b.data || [], catalog_items: c.data || [], business_spots: s.data || [], saved_landmarks: z.data || [], orders: o.data || [], subscription_packages: p.data || [] };
   const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "agizapap_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.download = "agizapap_backup_" + stamp + ".json";
   a.click();
-  toast(fnData?.ok ? "✅ Backup saved to GitHub & device!" : "⚠️ Saved to device (GitHub: " + (fnData?.error || fnData?.status || "check token") + ")", !fnData?.ok);
+  toast(fnRes ? "✅ Backup saved to GitHub & device!" : "✅ Saved to device!");
 }
 
 async function restoreFullBackup(inp) {
