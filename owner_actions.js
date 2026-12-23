@@ -9,11 +9,11 @@ async function initiateBillingTopup(fixedUnits, fixedAmt) {
 
   togglingBusy = true;
   try {
-    const hook = "https://" + "kasilabs-demo-2.app.n8n.cloud" + "/webhook/agizapap-billing-stk";
+    const hook = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co/functions/v1/mpesa-callback";
     const res = await fetch(hook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ business_id: biz.business_id, business_name: biz.business_name, payer_phone: payer, billing_plan: plan, units, amount_kes: amount })
+      body: JSON.stringify({ action: "BILLING_STK", business_id: biz.business_id, business_name: biz.business_name, payer_phone: payer, billing_plan: plan, units, amount_kes: amount })
     });
     if (!res.ok) return toast("Could not reach billing service", true);
     toast("📲 M-Pesa prompt sent to +" + payer + "! Enter PIN to auto-credit.");
@@ -40,13 +40,12 @@ async function addStaffMember() {
   const phone = normalizeKePhone(document.getElementById("stPhone").value);
   if (!name || !phone) return toast("⚠️ Enter title and a valid Kenyan phone (07..., 01..., or +254...)", true);
   if (cachedStaff.some(u => normalizeKePhone(u.phone) === phone)) return toast("⚠️ Phone already registered!", true);
-  const autoPin = String(Math.floor(1000 + Math.random() * 9000));
   togglingBusy = true;
   try {
-    const { error } = await db.from("staff_users").insert({ business_id: biz.business_id, phone: phone, staff_pin: autoPin, pin_code: autoPin, staff_name: name, full_name: name, role: role, is_active: true });
-    if (error) return toast(error.message, true);
-    await notifyUserEvent("CREATED", phone, name, role, biz.business_name, autoPin);
-    alert("✅ Team Member Added!\n\nName: " + name + "\nPhone: +" + phone + "\nAuto-PIN: " + autoPin);
+    const { data, error } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "ADD", p_business_id: biz.business_id, p_phone: phone, p_name: name, p_role: role });
+    if (error || !data?.ok) return toast(error?.message || data?.error || "Failed", true);
+    await notifyUserEvent("CREATED", phone, name, role, biz.business_name, data.pin);
+    alert("✅ Team Member Added!\n\nName: " + name + "\nPhone: +" + phone + "\nAuto-PIN: " + data.pin);
     await renderSettingsTab();
   } finally { togglingBusy = false; }
 }
@@ -56,7 +55,8 @@ async function toggleStaffActive(phone, active) {
   const u = cachedStaff.find(x => x.phone === phone); if (!u) return;
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ is_active: active }).eq("phone", phone);
+    const { data, error } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "TOGGLE_ACTIVE", p_business_id: biz.business_id, p_phone: phone, p_active: active });
+    if (error || !data?.ok) return toast(error?.message || data?.error || "Failed", true);
     await notifyUserEvent(active ? "REACTIVATED" : "DEACTIVATED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, "");
     toast(active ? "Reactivated!" : "Deactivated & logged out!");
     await renderSettingsTab();
@@ -66,12 +66,12 @@ async function toggleStaffActive(phone, active) {
 async function resetStaffPin(phone) {
   if (togglingBusy) return;
   const u = cachedStaff.find(x => x.phone === phone); if (!u) return;
-  const newPin = String(Math.floor(1000 + Math.random() * 9000));
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ staff_pin: newPin, pin_code: newPin }).eq("phone", phone);
-    await notifyUserEvent("PIN_CHANGED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, newPin);
-    alert("🔄 PIN Reset!\n\nUser: " + (u.staff_name || u.full_name) + "\nNew PIN: " + newPin);
+    const { data, error } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "RESET_PIN", p_business_id: biz.business_id, p_phone: phone });
+    if (error || !data?.ok) return toast(error?.message || data?.error || "Failed", true);
+    await notifyUserEvent("PIN_CHANGED", u.phone, u.staff_name || u.full_name, u.role, biz.business_name, data.pin);
+    alert("🔄 PIN Reset!\n\nUser: " + (u.staff_name || u.full_name) + "\nNew PIN: " + data.pin);
     await renderSettingsTab();
   } finally { togglingBusy = false; }
 }
@@ -82,7 +82,8 @@ async function changeMyPin() {
   if (!/^\d{4,6}$/.test(np)) return toast("Enter 4 to 6 digits", true);
   togglingBusy = true;
   try {
-    await db.from("staff_users").update({ staff_pin: np, pin_code: np }).eq("phone", user.phone);
+    const { data, error } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "CHANGE_MY_PIN", p_pin: np });
+    if (error || !data?.ok) return toast(error?.message || data?.error || "Failed", true);
     user.staff_pin = np; user.pin_code = np; store.setItem("agizapap_user", JSON.stringify(user));
     await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz.business_name, np);
     document.getElementById("myNewPin").value = ""; toast("PIN updated!");
