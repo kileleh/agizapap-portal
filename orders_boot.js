@@ -30,8 +30,12 @@ function renderOrders() {
   if (document.getElementById("fltUNPAID")) document.getElementById("fltUNPAID").textContent = "Open Bills (" + unpaidList.length + ")";
   if (document.getElementById("fltDELIVERED")) document.getElementById("fltDELIVERED").textContent = "Completed (" + doneList.length + ")";
   const list = filter === "ACTIVE" ? activeList : filter === "UNPAID" ? unpaidList : doneList;
-  document.getElementById("countBadge").textContent = list.length + " item" + (list.length === 1 ? "" : "s");
-  if (!list.length) { root.innerHTML = '<div class="order-card" style="text-align:center;color:#94a3b8;font-size:13px;">No orders in this view.</div>'; return; }
+  document.getElementById("countBadge").textContent = list.length + (list.length === 1 ? " Order" : " Orders");
+  if (!list.length) {
+    const emptyTitle = filter === "ACTIVE" ? "No active orders" : filter === "UNPAID" ? "No open bills" : "No completed orders";
+    root.innerHTML = '<div class="order-card" style="text-align:center;padding:34px 18px;"><div style="width:48px;height:48px;border-radius:50%;background:var(--pill);border:1px solid var(--ibdr);display:inline-flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px;">📋</div><div style="font-size:15px;font-weight:800;color:var(--txt);margin-bottom:6px;">' + emptyTitle + '</div><div style="font-size:12px;color:var(--sub);line-height:1.5;">New customer orders from WhatsApp or tables will appear here automatically.</div></div>';
+    return;
+  }
   list.forEach(o => {
     const st = o.order_status, isDeliv = o.order_type === "DELIVERY";
     const items = (Array.isArray(o.items_json) ? o.items_json : new Array()).map(i => "• " + i.qty + "x " + i.item_name + " — KES " + Number(i.line_total_kes || 0).toLocaleString()).join("<br>");
@@ -52,6 +56,22 @@ function renderOrders() {
 async function setOrderStatus(id, next) { await db.from("orders").update({ order_status: next }).eq("order_id", id); if (next === "READY") await fireUserAlert("ORDER_READY", id); toast("✅ Updated to " + next); loadOrders(); }
 function openPinVerify(id, num) { pinTarget = id; document.getElementById("pinModalSub").textContent = "Enter customer's 4-character PIN for Order #" + num; document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden"); }
 
+function applyDatePreset(preset) {
+  const nowEat = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Nairobi" }));
+  const fmt = (d) => d.toLocaleDateString("en-CA");
+  const today = fmt(nowEat), sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
+  if (!sEl || !eEl) return;
+  let startStr = today, endStr = today;
+  if (preset === "YESTERDAY") { const y = new Date(nowEat); y.setDate(y.getDate() - 1); startStr = fmt(y); endStr = fmt(y); }
+  else if (preset === "WEEK") { const w = new Date(nowEat); w.setDate(w.getDate() - 6); startStr = fmt(w); endStr = today; }
+  sEl.value = startStr; eEl.value = endStr; sEl.max = endStr; eEl.min = startStr; eEl.max = today;
+  ["TODAY", "YESTERDAY", "WEEK"].forEach(k => {
+    const btn = document.getElementById("pre" + k);
+    if (btn) { btn.style.background = k === preset ? "var(--blu)" : "var(--pill)"; btn.style.color = k === preset ? "#fff" : "var(--sub)"; btn.style.borderColor = k === preset ? "var(--blu)" : "var(--ibdr)"; }
+  });
+  loadOrders();
+}
+
 function syncOrderDates(side) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" }), sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
   if (!sEl || !eEl) return;
@@ -59,15 +79,16 @@ function syncOrderDates(side) {
   if (!eEl.value || eEl.value > today) eEl.value = today;
   if (side === "START" && sEl.value > eEl.value) eEl.value = sEl.value;
   if (side === "END" && eEl.value < sEl.value) sEl.value = eEl.value;
-  sEl.max = eEl.value < today ? eEl.value : today; eEl.min = sEl.value; eEl.max = today; loadOrders();
+  sEl.max = eEl.value < today ? eEl.value : today; eEl.min = sEl.value; eEl.max = today;
+  ["TODAY", "YESTERDAY", "WEEK"].forEach(k => { const btn = document.getElementById("pre" + k); if (btn) { btn.style.background = "var(--pill)"; btn.style.color = "var(--sub)"; btn.style.borderColor = "var(--ibdr)"; } });
+  loadOrders();
 }
 
 function bootPortal() {
   if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
   ["ACTIVE", "UNPAID", "DELIVERED"].forEach(f => { const b = document.getElementById("flt" + f); if (b) b.onclick = () => { filter = f; ["ACTIVE", "UNPAID", "DELIVERED"].forEach(x => document.getElementById("flt" + x)?.classList.toggle("active", x === f)); renderOrders(); }; });
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" }), sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
-  if (sEl && eEl) { sEl.value = today; eEl.value = today; sEl.max = today; eEl.min = today; eEl.max = today; sEl.onchange = () => syncOrderDates("START"); eEl.onchange = () => syncOrderDates("END"); }
-  const clr = document.getElementById("clearDateBtn"); if (clr) clr.onclick = () => { if (sEl && eEl) { sEl.value = today; eEl.value = today; sEl.max = today; eEl.min = today; eEl.max = today; } loadOrders(); };
+  const sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
+  if (sEl && eEl) { sEl.onchange = () => syncOrderDates("START"); eEl.onchange = () => syncOrderDates("END"); applyDatePreset("TODAY"); }
   document.getElementById("cancelPinBtn").onclick = () => document.getElementById("pinModal").classList.add("hidden");
   document.getElementById("submitPinBtn").onclick = async () => { const val = document.getElementById("pinInput").value.trim().toUpperCase(), o = orders.find(x => x.order_id === pinTarget); if (!o || val !== String(o.handover_pin || "").toUpperCase()) return toast("❌ Wrong Handover PIN", true); await db.from("orders").update({ order_status: "DELIVERED", completed_at: new Date().toISOString() }).eq("order_id", o.order_id); document.getElementById("pinModal").classList.add("hidden"); toast("✅ Order released!"); loadOrders(); };
   const saved = store.getItem("agizapap_user"); if (saved) { try { user = JSON.parse(saved); startApp(); } catch (e) { store.removeItem("agizapap_user"); } }
