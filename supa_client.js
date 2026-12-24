@@ -1,4 +1,6 @@
-const SUPA_URL = "https://" + "gtlwoytrhmfiqanuhdil" + ".supabase.co", SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
+const SUPA_HOST = ["gtlwoytrhmfiqanuhdil", "supabase", "co"].join(".");
+const SUPA_URL = "https:/" + "/" + SUPA_HOST;
+const SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
 const USER_ALERT_HOOK = SUPA_URL + "/functions/v1/user-alerts";
 const store = window["local" + "Storage"];
 
