@@ -7,6 +7,12 @@ function adjMaxRadius(delta) {
   if (rad) rad.textContent = next + " km";
 }
 
+function toggleMinDelivInp() {
+  const on = document.getElementById("chkMinDeliv")?.checked;
+  const box = document.getElementById("minDelivBox");
+  if (box) box.classList.toggle("hidden", !on);
+}
+
 async function renderSpotsTab() {
   const root = document.getElementById("tabSpots"); root.innerHTML = "";
   const hasOnsite = biz.enable_onsite !== false, hasDelivery = biz.enable_delivery !== false, resNoun = lbl("resource_noun", "Spot");
@@ -18,6 +24,8 @@ async function renderSpotsTab() {
     const curLng = curBranch ? curBranch.branch_lng : biz.shop_lng;
     const isPinned = Boolean(curLat && curLng);
     const maxKm = Math.max(1, Number((curBranch && curBranch.max_delivery_km) ?? biz.max_delivery_km ?? 10));
+    const minOn = biz.enforce_min_delivery_order === true;
+    const minKes = Math.max(0, Number(biz.min_delivery_order_kes ?? 500));
 
     const badge = isPinned
       ? '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#10b981;">● Pinned</span>'
@@ -29,7 +37,11 @@ async function renderSpotsTab() {
 
     const radar = '<div style="position:relative;height:185px;border-radius:14px;background:radial-gradient(circle at center,rgba(37,99,235,0.28) 0%,rgba(14,20,34,0.98) 72%);border:1px solid #1f293d;display:flex;align-items:center;justify-content:center;margin-bottom:16px;overflow:hidden;"><div style="width:162px;height:162px;border-radius:50%;border:1px dashed rgba(56,189,248,0.28);display:flex;align-items:center;justify-content:center;"><div style="width:116px;height:116px;border-radius:50%;background:rgba(37,99,235,0.2);border:2px solid #38bdf8;box-shadow:0 0 24px rgba(56,189,248,0.25);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-size:20px;margin-bottom:2px;">🏪</span><b id="radarKmTxt" style="font-size:16px;color:#f8fafc;">' + maxKm + ' km</b><span style="font-size:10px;color:#94a3b8;">Delivery Radius</span></div></div></div>';
 
-    const controls = '<label class="fld-lbl">Max Delivery Radius</label><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="display:flex;align-items:center;background:#0e1422;border:1px solid #28354d;border-radius:12px;overflow:hidden;height:44px;"><input type="hidden" id="delivMaxKm" value="' + maxKm + '" /><button type="button" onclick="adjMaxRadius(-1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">−</button><span id="delivMaxLbl" style="min-width:58px;text-align:center;font-size:14px;font-weight:800;color:#f8fafc;">' + maxKm + ' km</span><button type="button" onclick="adjMaxRadius(1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">+</button></div><button onclick="saveShopGpsAndMaxKm()" class="btn-primary" style="flex:1;height:44px;font-size:14px;">📍 Pin Store GPS</button></div><details style="margin-top:12px;"><summary style="font-size:11px;color:#64748b;cursor:pointer;">Setting up remotely? Paste Google Maps link or coordinates</summary><div style="display:flex;gap:8px;margin-top:8px;"><input id="manualCoordsInp" placeholder="-0.4833, 35.2833 or Maps URL" style="flex:1;margin:0;height:40px;font-size:12px;" /><button onclick="saveManualCoordsAndMaxKm()" class="btn-sm btn-util" style="height:40px;white-space:nowrap;">Save Pin</button></div></details>';
+    const minOrderHtml = !curBranch
+      ? '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #1f293d;"><label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:600;color:#f8fafc;"><span>🛵 Require Minimum Order for Delivery</span><input id="chkMinDeliv" type="checkbox"' + (minOn ? ' checked' : '') + ' onchange="toggleMinDelivInp()" style="width:20px;height:20px;margin:0;accent-color:#2563eb;" /></label><div id="minDelivBox" class="' + (minOn ? '' : 'hidden') + '" style="margin-top:10px;"><label class="fld-lbl">Minimum Order Subtotal (KES)</label><input id="minDelivKesInp" type="number" min="0" step="50" value="' + minKes + '" placeholder="e.g. 500" /></div></div>'
+      : '';
+
+    const controls = '<label class="fld-lbl">Max Delivery Radius</label><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="display:flex;align-items:center;background:#0e1422;border:1px solid #28354d;border-radius:12px;overflow:hidden;height:44px;"><input type="hidden" id="delivMaxKm" value="' + maxKm + '" /><button type="button" onclick="adjMaxRadius(-1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">−</button><span id="delivMaxLbl" style="min-width:58px;text-align:center;font-size:14px;font-weight:800;color:#f8fafc;">' + maxKm + ' km</span><button type="button" onclick="adjMaxRadius(1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">+</button></div><button onclick="saveShopGpsAndMaxKm()" class="btn-primary" style="flex:1;height:44px;font-size:14px;">📍 Pin Store GPS</button></div>' + minOrderHtml + '<details style="margin-top:12px;"><summary style="font-size:11px;color:#64748b;cursor:pointer;">Setting up remotely? Paste Google Maps link or coordinates</summary><div style="display:flex;gap:8px;margin-top:8px;"><input id="manualCoordsInp" placeholder="-0.4833, 35.2833 or Maps URL" style="flex:1;margin:0;height:40px;font-size:12px;" /><button onclick="saveManualCoordsAndMaxKm()" class="btn-sm btn-util" style="height:40px;white-space:nowrap;">Save Pin</button></div></details>';
 
     const gps = elCard("Store Location & Radius");
     gps.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">◎ Store Location & Radius</h3>' + badge + '</div>';
