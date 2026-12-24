@@ -58,14 +58,41 @@ async function verifyActiveSession() {
 function renderHeaderLocationPicker() {
   const titleEl = document.getElementById("bizTitle");
   if (!titleEl || !biz?.business_id) return;
+  const cur = user.branch_id ? bizBranches.find(b => b.branch_id === user.branch_id) : null;
+  const curLabel = cur ? cur.branch_name : (biz.business_name + (bizBranches.length > 0 ? " (Main)" : ""));
   if (user.role === "OWNER" && bizBranches.length > 0) {
-    const opts = ['<option value="MAIN"' + (!user.branch_id ? " selected" : "") + '>' + biz.business_name + ' (Main)</option>'].concat(bizBranches.map(b => '<option value="' + b.branch_id + '"' + (user.branch_id === b.branch_id ? " selected" : "") + '>' + b.branch_name + '</option>')).join("");
-    titleEl.innerHTML = '<select onchange="switchHeaderLocation(this.value)" style="height:36px;font-size:14px;font-weight:800;padding:0 10px;margin:0;width:100%;max-width:100%;background:#131a2a;border:1px solid #28354d;border-radius:10px;color:#10b981;">' + opts + '</select>';
-  } else if (user.branch_id) { const cur = bizBranches.find(b => b.branch_id === user.branch_id); titleEl.textContent = cur ? cur.branch_name : biz.business_name; }
-  else titleEl.textContent = biz.business_name;
+    titleEl.innerHTML = '<button type="button" onclick="openBranchSheet()" style="display:inline-flex;align-items:center;justify-content:space-between;gap:8px;max-width:100%;height:38px;padding:0 12px;background:#131a2a;border:1px solid #28354d;border-radius:11px;color:#10b981;font-size:14px;font-weight:800;cursor:pointer;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + curLabel + '</span><span style="color:#94a3b8;font-size:11px;flex-shrink:0;">▼</span></button>';
+  } else {
+    titleEl.textContent = curLabel;
+  }
 }
 
-async function switchHeaderLocation(val) { user.branch_id = val === "MAIN" ? null : val; store.setItem("agizapap_user", JSON.stringify(user)); await loadAllData(true); }
+function openBranchSheet() {
+  const modal = document.getElementById("saEditModal");
+  if (!modal) return;
+  const items = [{ id: "MAIN", name: biz.business_name + " (Main)", sub: "Main Branch • Active", active: !user.branch_id }].concat(
+    bizBranches.map(b => ({ id: b.branch_id, name: b.branch_name, sub: "Branch • " + (b.is_active === false ? "Inactive" : "Active"), active: user.branch_id === b.branch_id }))
+  );
+  const cards = items.map(it => {
+    const bdr = it.active ? "2px solid #10b981" : "1px solid #1f293d";
+    const bg = it.active ? "rgba(16,185,129,0.08)" : "#0e1422";
+    const ico = it.active ? "background:rgba(16,185,129,0.16);color:#10b981;" : "background:#182136;color:#94a3b8;";
+    const radio = it.active
+      ? '<div style="width:22px;height:22px;border-radius:50%;border:2px solid #10b981;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><div style="width:11px;height:11px;border-radius:50%;background:#10b981;"></div></div>'
+      : '<div style="width:22px;height:22px;border-radius:50%;border:2px solid #334155;flex-shrink:0;"></div>';
+    return '<div onclick="switchHeaderLocation(\'' + it.id + '\')" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:' + bg + ';border:' + bdr + ';margin-bottom:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:12px;min-width:0;"><div style="width:38px;height:38px;border-radius:10px;' + ico + 'display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">🏢</div><div style="min-width:0;"><div style="font-size:14px;font-weight:700;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + it.name + '</div><div style="font-size:12px;color:' + (it.active ? "#10b981" : "#94a3b8") + ';margin-top:2px;">' + it.sub + '</div></div></div>' + radio + '</div>';
+  }).join("");
+  modal.style.alignItems = "flex-end"; modal.style.padding = "0";
+  modal.innerHTML = '<div style="width:100%;max-width:520px;background:#131a2a;border-top:1px solid #28354d;border-radius:22px 22px 0 0;padding:12px 18px 24px;"><div style="width:40px;height:4px;background:#334155;border-radius:99px;margin:0 auto 14px;"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:18px;">🏢</span><b style="font-size:17px;color:#f8fafc;">Switch Branch</b><span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#182136;border:1px solid #28354d;color:#94a3b8;">' + items.length + ' Branches</span></div><button type="button" onclick="closeSaEditModal()" style="width:32px;height:32px;border-radius:50%;background:#182136;border:1px solid #28354d;color:#94a3b8;font-size:13px;cursor:pointer;">✕</button></div>' + cards + '</div>';
+  modal.classList.remove("hidden");
+}
+
+async function switchHeaderLocation(val) {
+  closeSaEditModal();
+  user.branch_id = val === "MAIN" ? null : val;
+  store.setItem("agizapap_user", JSON.stringify(user));
+  await loadAllData(true);
+}
 
 async function startApp(justLoggedIn) {
   document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appScreen").classList.remove("hidden");
