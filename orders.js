@@ -9,17 +9,19 @@ function isLocationGpsMissing() {
 
 function buildTabs() {
   const nav = document.getElementById("navTabs"); nav.innerHTML = "";
-  const isOwner = user.role === "OWNER", tabs = [["Orders", "📋 " + lbl("order_noun", "Orders")]];
-  if (isOwner && biz.enable_delivery !== false) tabs.push(["Deliveries", "🛵 Deliveries"]);
-  if (isOwner || user.perms?.can_manage_menu) tabs.push(["Catalog", "🏷️ " + lbl("catalog_noun", "Menu")]);
-  if (isOwner || user.perms?.can_manage_menu) tabs.push(["Spots", "📍 Zones"]);
-  if (isOwner) tabs.push(["Settings", "⚙️ Setup"]);
+  nav.style.cssText = "display:grid;gap:6px;padding:6px;margin:12px 16px 0;background:var(--card);border:1px solid var(--bdr);border-radius:16px;max-width:1008px;";
+  const isOwner = user.role === "OWNER";
+  const tabs = [["Orders", "📋", lbl("order_noun", "Orders")]];
+  if (isOwner && biz.enable_delivery !== false) tabs.push(["Deliveries", "🛵", "Deliveries"]);
+  if (isOwner || user.perms?.can_manage_menu) tabs.push(["Catalog", "🏷️", lbl("catalog_noun", "Menu")]);
+  if (isOwner || user.perms?.can_manage_menu) tabs.push(["Spots", "📍", "Zones"]);
+  if (isOwner) tabs.push(["Settings", "⚙️", "Setup"]);
   nav.style.gridTemplateColumns = "repeat(" + tabs.length + ",minmax(0,1fr))";
-  nav.style.alignItems = "center";
-  tabs.forEach(([id, label]) => {
+  tabs.forEach(([id, ico, label]) => {
     const b = document.createElement("button"); b.id = "nav" + id; b.className = "tab-btn";
-    b.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 4px;font-size:11.5px;";
-    b.textContent = label; b.onclick = () => showTab(id); nav.appendChild(b);
+    b.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;border-radius:12px;font-size:11px;font-weight:700;";
+    b.innerHTML = '<span style="font-size:16px;line-height:1;">' + ico + '</span><span>' + label + '</span>';
+    b.onclick = () => showTab(id); nav.appendChild(b);
   });
   showTab(isOwner && isLocationGpsMissing() ? "Spots" : "Orders");
 }
