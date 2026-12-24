@@ -60,7 +60,7 @@ function renderHeaderLocationPicker() {
   if (!titleEl || !biz?.business_id) return;
   if (user.role === "OWNER" && bizBranches.length > 0) {
     const opts = ['<option value="MAIN"' + (!user.branch_id ? " selected" : "") + '>' + biz.business_name + ' (Main)</option>'].concat(bizBranches.map(b => '<option value="' + b.branch_id + '"' + (user.branch_id === b.branch_id ? " selected" : "") + '>' + b.branch_name + '</option>')).join("");
-    titleEl.innerHTML = '<select onchange="switchHeaderLocation(this.value)" style="height:34px;font-size:15px;font-weight:800;padding:0 8px;margin:0;width:auto;max-width:210px;background:#131a2a;border:1px solid #28354d;border-radius:10px;color:#10b981;">' + opts + '</select>';
+    titleEl.innerHTML = '<select onchange="switchHeaderLocation(this.value)" style="height:36px;font-size:14px;font-weight:800;padding:0 10px;margin:0;width:100%;max-width:100%;background:#131a2a;border:1px solid #28354d;border-radius:10px;color:#10b981;">' + opts + '</select>';
   } else if (user.branch_id) { const cur = bizBranches.find(b => b.branch_id === user.branch_id); titleEl.textContent = cur ? cur.branch_name : biz.business_name; }
   else titleEl.textContent = biz.business_name;
 }
