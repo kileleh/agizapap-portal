@@ -1,8 +1,6 @@
 function getNormalizedBands() {
   const maxKm = Math.max(0.5, Number(biz.max_delivery_km ?? 10));
-  const raw = Array.isArray(biz.delivery_bands) && biz.delivery_bands.length
-    ? biz.delivery_bands.slice()
-    : [{ from_km: 0, to_km: maxKm, fee_kes: 0 }];
+  const raw = Array.isArray(biz.delivery_bands) && biz.delivery_bands.length ? biz.delivery_bands.slice() : [{ from_km: 0, to_km: maxKm, fee_kes: 0 }];
   raw.sort((a, b) => Number(a.to_km) - Number(b.to_km));
   let prev = 0;
   return raw.map((b, i) => {
@@ -34,9 +32,11 @@ async function applyCoordsAndMaxKm(lat, lng, maxKm) {
     renderSpotsTab();
     return;
   }
+  const minOn = document.getElementById("chkMinDeliv")?.checked === true;
+  const minKes = Math.max(0, Number(document.getElementById("minDelivKesInp")?.value) || 0);
   const bands = getNormalizedBands();
   if (bands.length) bands[bands.length - 1].to_km = maxKm;
-  await saveBandsToDb(bands, { shop_lat: lat, shop_lng: lng, max_delivery_km: maxKm });
+  await saveBandsToDb(bands, { shop_lat: lat, shop_lng: lng, max_delivery_km: maxKm, enforce_min_delivery_order: minOn, min_delivery_order_kes: minKes });
 }
 
 function saveShopGpsAndMaxKm() {
