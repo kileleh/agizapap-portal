@@ -9,7 +9,7 @@ function toast(msg, err) {
   const el = document.getElementById("toast");
   if (!el) return alert(msg);
   el.textContent = msg; el.style.background = err ? "#dc2626" : "var(--bluh)"; el.classList.remove("hidden");
-  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 5000);
+  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 4000);
 }
 
 function normalizeKePhone(raw) {
@@ -21,8 +21,12 @@ function normalizeKePhone(raw) {
 }
 
 function getDeviceToken() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const v = localStorage.getItem(localStorage.key(i)) || "";
+    if (v.startsWith("DEV-")) return v;
+  }
   let tok = store.getItem("agizapap_dev");
-  if (!tok) { tok = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36); store.setItem("agizapap_dev", tok); }
+  if (!tok) { tok = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase(); store.setItem("agizapap_dev", tok); }
   return tok;
 }
 
@@ -81,7 +85,7 @@ async function switchWorkspaceBranch(branchId) {
   await loadAllData(false);
 }
 
-async function handleLogin() {
+async function handleLogin(pickedBranchId) {
   const btn = document.getElementById("loginBtn");
   try {
     const phone = normalizeKePhone(document.getElementById("loginPhone")?.value);
@@ -90,16 +94,28 @@ async function handleLogin() {
     if (pin.length < 4) return toast("⚠️ Enter your 4–6 digit PIN", true);
     if (btn) { btn.disabled = true; btn.textContent = "Signing in..."; }
 
+    const payload = { p_phone: phone, p_pin: pin, p_device_id: getDeviceToken() };
+    if (pickedBranchId) payload.p_branch_id = pickedBranchId;
+
     const r = await fetch(SUPA_URL + "/rest/v1/rpc/verify_staff_login", {
       method: "POST", headers: { "Content-Type": "application/json", apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY },
-      body: JSON.stringify({ p_phone: phone, p_pin: pin, p_device_id: getDeviceToken() })
+      body: JSON.stringify(payload)
     });
     const data = await r.json();
     if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
     const rawRow = Array.isArray(data) ? data[0] : data;
+
+    if (rawRow?.need_branch && Array.isArray(rawRow.branches)) {
+      const ov = document.createElement("div"); ov.id = "brPickOv"; ov.className = "modal-overlay";
+      const opts = rawRow.branches.map(b => '<button type="button" onclick="document.getElementById(\'brPickOv\')?.remove();handleLogin(\'' + (b.branch_id || "MAIN") + '\')" style="width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1px solid var(--ibdr);background:var(--inp);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer;">🏢 ' + (b.branch_name || "Main Location") + '</button>').join("");
+      ov.innerHTML = '<div class="card" style="max-width:360px;"><h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Select Branch</h3><p class="sub">Choose which location to open:</p>' + opts + '</div>';
+      document.body.appendChild(ov);
+      return;
+    }
+
     const row = rawRow?.user || rawRow?.staff || rawRow?.data || rawRow;
     if (!r.ok || !rawRow || rawRow.ok === false || rawRow.success === false || (!row?.staff_id && !row?.business_id && row?.role !== "SUPER_ADMIN")) {
-      return toast(rawRow?.message || rawRow?.error || ("RPC: " + JSON.stringify(rawRow).slice(0, 110)), true);
+      return toast(rawRow?.message || rawRow?.error || "Invalid phone or PIN", true);
     }
     user = row; store.setItem("agizapap_user", JSON.stringify(user));
     await startApp();
