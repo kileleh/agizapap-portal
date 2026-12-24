@@ -10,7 +10,7 @@ async function renderSpotsTab() {
     const maxKm = Math.max(0.5, Number((curBranch && curBranch.max_delivery_km) ?? biz.max_delivery_km ?? 10));
     const gps = elCard("📍 " + locTitle + " — GPS & Max Delivery Limit");
     const pinStatus = curLat && curLng ? '✅ Pinned (' + Number(curLat).toFixed(4) + ', ' + Number(curLng).toFixed(4) + ')' : '⚠️ Not pinned yet — pin location to unlock portal';
-    gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:' + (curLat ? '#10b981' : '#fbbf24') + ';margin-bottom:10px;font-weight:600;">' + pinStatus + '</p><label class="fld-lbl">Maximum Delivery Distance (km)</label><input id="delivMaxKm" type="number" step="0.5" value="' + maxKm + '" /><button onclick="saveShopGpsAndMaxKm()" class="btn-primary">📍 Pin GPS & Save Max Km</button>');
+    gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:' + (curLat ? '#10b981' : '#fbbf24') + ';margin-bottom:10px;font-weight:600;">' + pinStatus + '</p><label class="fld-lbl">Maximum Delivery Distance (km)</label><input id="delivMaxKm" type="number" step="0.5" value="' + maxKm + '" /><button onclick="saveShopGpsAndMaxKm()" class="btn-primary">📍 Pin Live GPS & Save Max Km</button><div style="margin-top:12px;padding-top:12px;border-top:1px solid #1f293d;"><label class="fld-lbl">Or Paste Coordinates / Google Maps Link (Remote Setup)</label><div style="display:flex;gap:8px;"><input id="manualCoordsInp" placeholder="-0.4833, 35.2833 or Maps URL" style="flex:1;margin:0;" /><button onclick="saveManualCoordsAndMaxKm()" class="btn-sm btn-util" style="height:46px;white-space:nowrap;">Save Pin</button></div></div>');
     root.appendChild(gps);
 
     if (!curBranch) {
