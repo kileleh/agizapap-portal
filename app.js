@@ -7,9 +7,9 @@ const lbl = (k, def) => (biz?.ui_labels?.[k] || def);
 
 function toast(msg, err) {
   const el = document.getElementById("toast");
-  if (!el) return;
+  if (!el) return alert(msg);
   el.textContent = msg; el.style.background = err ? "#dc2626" : "var(--bluh)"; el.classList.remove("hidden");
-  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 3200);
+  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 3500);
 }
 
 function normalizeKePhone(raw) {
@@ -82,20 +82,39 @@ async function switchWorkspaceBranch(branchId) {
 }
 
 async function handleLogin() {
-  if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
-  const phone = normalizeKePhone(document.getElementById("loginPhone").value);
-  const pin = document.getElementById("loginPin").value.trim();
   const btn = document.getElementById("loginBtn");
-  if (!phone) return toast("⚠️ Enter a valid Kenyan phone number", true);
-  if (pin.length < 4) return toast("⚠️ Enter your 4–6 digit PIN", true);
-  btn.disabled = true; btn.textContent = "Signing in...";
-  const { data, error } = await db.rpc("verify_staff_login", { p_phone: phone, p_pin: pin, p_device_token: getDeviceToken() });
-  btn.disabled = false; btn.textContent = "Sign In";
-  const row = Array.isArray(data) ? data[0] : data;
-  if (error || !row || row.ok === false || (!row.staff_id && !row.business_id && row.role !== "SUPER_ADMIN")) {
-    return toast(row?.error || error?.message || "Invalid phone or PIN", true);
+  try {
+    if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
+    const phone = normalizeKePhone(document.getElementById("loginPhone")?.value);
+    const pin = String(document.getElementById("loginPin")?.value || "").trim();
+    if (!phone) return toast("⚠️ Enter a valid Kenyan phone number", true);
+    if (pin.length < 4) return toast("⚠️ Enter your 4–6 digit PIN", true);
+    if (btn) { btn.disabled = true; btn.textContent = "Signing in..."; }
+
+    let data = null, error = null;
+    if (db && typeof db.rpc === "function") {
+      const res = await db.rpc("verify_staff_login", { p_phone: phone, p_pin: pin, p_device_token: getDeviceToken() });
+      data = res.data; error = res.error;
+    } else {
+      const r = await fetch(SUPA_URL + "/rest/v1/rpc/verify_staff_login", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY },
+        body: JSON.stringify({ p_phone: phone, p_pin: pin, p_device_token: getDeviceToken() })
+      });
+      const json = await r.json();
+      if (!r.ok) error = json; else data = json;
+    }
+
+    if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row || row.ok === false || (!row.staff_id && !row.business_id && row.role !== "SUPER_ADMIN")) {
+      return toast(row?.error || error?.message || "Invalid phone or PIN", true);
+    }
+    user = row; store.setItem("agizapap_user", JSON.stringify(user));
+    await startApp();
+  } catch (err) {
+    if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
+    toast("Login Error: " + (err?.message || String(err)), true);
   }
-  user = row; store.setItem("agizapap_user", JSON.stringify(user)); await startApp();
 }
 
 async function startApp() {
@@ -112,5 +131,5 @@ async function startApp() {
     return;
   }
   if (typeof loadAllData === "function") await loadAllData(false);
-  else toast("⚠️ Missing orders_boot.js on GitHub", true);
+  else toast("⚠️ Missing orders_boot.js — check exact filename on GitHub", true);
 }
