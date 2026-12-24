@@ -26,16 +26,24 @@ async function saveBandsToDb(bands, extraPatch = {}) {
 function saveShopGpsAndMaxKm() {
   const maxKm = Math.max(0.5, Number(document.getElementById("delivMaxKm").value) || 10);
   if (!navigator.geolocation) return toast("⚠️ GPS not supported on this browser", true);
-  toast("📡 Getting Shop GPS...");
+  toast("📡 Getting GPS...");
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      if (user.branch_id) {
+        const { error } = await db.from("business_branches").update({ branch_lat: lat, branch_lng: lng, max_delivery_km: maxKm }).eq("branch_id", user.branch_id);
+        if (error) return toast(error.message, true);
+        const br = (bizBranches || new Array()).find(x => x.branch_id === user.branch_id);
+        if (br) { br.branch_lat = lat; br.branch_lng = lng; br.max_delivery_km = maxKm; }
+        toast("✅ Branch GPS & Max Km saved!");
+        if (typeof buildTabs === "function") buildTabs();
+        renderSpotsTab();
+        return;
+      }
       const bands = getNormalizedBands();
       if (bands.length) bands[bands.length - 1].to_km = maxKm;
-      await saveBandsToDb(bands, {
-        shop_lat: Number(pos.coords.latitude.toFixed(6)),
-        shop_lng: Number(pos.coords.longitude.toFixed(6)),
-        max_delivery_km: maxKm
-      });
+      await saveBandsToDb(bands, { shop_lat: lat, shop_lng: lng, max_delivery_km: maxKm });
     },
     () => toast("⚠️ Allow location permission in your browser and try again", true),
     { enableHighAccuracy: true, timeout: 10000 }
