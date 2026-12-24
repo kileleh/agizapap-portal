@@ -77,12 +77,17 @@ function renderOrders() {
   if (isLocationGpsMissing()) return;
   const root = document.getElementById("ordersList"); root.innerHTML = "";
   const isOwner = user.role === "OWNER";
-  const list = orders.filter(o => {
-    const st = o.order_status;
-    if (filter === "ACTIVE") return ["PAID", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(st);
-    if (filter === "UNPAID") return ["UNPAID_COUNTER", "PENDING_PAYMENT"].includes(st);
-    return ["DELIVERED", "COMPLETED", "CANCELLED", "EXPIRED", "FAILED_DELIVERY"].includes(st);
-  });
+
+  const activeList = orders.filter(o => ["PAID", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(o.order_status));
+  const unpaidList = orders.filter(o => ["UNPAID_COUNTER", "PENDING_PAYMENT"].includes(o.order_status));
+  const doneList = orders.filter(o => ["DELIVERED", "COMPLETED", "CANCELLED", "EXPIRED", "FAILED_DELIVERY"].includes(o.order_status));
+
+  const bAct = document.getElementById("fltACTIVE"), bUnp = document.getElementById("fltUNPAID"), bDel = document.getElementById("fltDELIVERED");
+  if (bAct) bAct.textContent = "Active (" + activeList.length + ")";
+  if (bUnp) bUnp.textContent = "Open Bills (" + unpaidList.length + ")";
+  if (bDel) bDel.textContent = "Completed (" + doneList.length + ")";
+
+  const list = filter === "ACTIVE" ? activeList : filter === "UNPAID" ? unpaidList : doneList;
   document.getElementById("countBadge").textContent = list.length + " item" + (list.length === 1 ? "" : "s");
   if (!list.length) { root.innerHTML = '<div class="order-card" style="text-align:center;color:#94a3b8;font-size:13px;">No orders in this view.</div>'; return; }
 
