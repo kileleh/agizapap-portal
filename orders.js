@@ -10,8 +10,7 @@ function isLocationGpsMissing() {
 function buildTabs() {
   const nav = document.getElementById("navTabs"); nav.innerHTML = "";
   nav.style.cssText = "display:grid;gap:6px;padding:6px;margin:12px 16px 0;background:var(--card);border:1px solid var(--bdr);border-radius:16px;max-width:1008px;";
-  const isOwner = user.role === "OWNER";
-  const tabs = [["Orders", "📋", lbl("order_noun", "Orders")]];
+  const isOwner = user.role === "OWNER", tabs = [["Orders", "📋", lbl("order_noun", "Orders")]];
   if (isOwner && biz.enable_delivery !== false) tabs.push(["Deliveries", "🛵", "Deliveries"]);
   if (isOwner || user.perms?.can_manage_menu) tabs.push(["Catalog", "🏷️", lbl("catalog_noun", "Menu")]);
   if (isOwner || user.perms?.can_manage_menu) tabs.push(["Spots", "📍", "Zones"]);
