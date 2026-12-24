@@ -20,12 +20,10 @@ async function renderSpotsTab() {
   const locTitle = curBranch ? curBranch.branch_name : (biz.business_name + " (Main)");
 
   if (hasDelivery) {
-    const curLat = curBranch ? curBranch.branch_lat : biz.shop_lat;
-    const curLng = curBranch ? curBranch.branch_lng : biz.shop_lng;
+    const curLat = curBranch ? curBranch.branch_lat : biz.shop_lat, curLng = curBranch ? curBranch.branch_lng : biz.shop_lng;
     const isPinned = Boolean(curLat && curLng);
     const maxKm = Math.max(1, Number((curBranch && curBranch.max_delivery_km) ?? biz.max_delivery_km ?? 10));
-    const minOn = biz.enforce_min_delivery_order === true;
-    const minKes = Math.max(0, Number(biz.min_delivery_order_kes ?? 500));
+    const minOn = biz.enforce_min_delivery_order === true, minKes = Math.max(0, Number(biz.min_delivery_order_kes ?? 500));
 
     const badge = isPinned
       ? '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#10b981;">● Pinned</span>'
