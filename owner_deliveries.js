@@ -31,6 +31,8 @@ async function renderDeliveriesTab() {
     const st = o.order_status, isDone = st === "DELIVERED", isActive = ["READY", "OUT_FOR_DELIVERY"].includes(st);
     const assigned = riders.find(r => String(r.phone).replace(/\D/g, "") === String(o.rider_phone || "").replace(/\D/g, ""));
     const riderLabel = o.rider_phone ? (assigned ? (assigned.staff_name || assigned.full_name) + " (+" + o.rider_phone + ")" : "+" + o.rider_phone) : "Unassigned — Open for Booking";
+    const custLabel = (o.customer_name ? o.customer_name + " • " : "") + "+" + o.customer_phone;
+    const locVerifiedBadge = o.delivery_fee_verified ? ' <span style="color:#10b981;font-size:11px;font-weight:700;">(Verified)</span>' : ' <span style="color:#fbbf24;font-size:11px;">(Est.)</span>';
     const estMins = Number(o.estimated_delivery_mins || 25);
     const startMs = o.notified_ready_at ? new Date(o.notified_ready_at).getTime() : new Date(o.created_at).getTime();
     const endMs = isDone && o.completed_at ? new Date(o.completed_at).getTime() : Date.now();
@@ -53,7 +55,7 @@ async function renderDeliveriesTab() {
     }
 
     const card = document.createElement("div"); card.className = "order-card";
-    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><b>#' + o.order_number + '</b><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px;">🛵 <b>Rider:</b> ' + riderLabel + '</div><div style="font-size:12px;color:#94a3b8;margin-top:3px;">📍 ' + (o.delivery_address || "Delivery") + '</div>' + bookTimer + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid #1f293d;"><span>Fee: <b>KES ' + Number(o.delivery_fee_kes || 0).toLocaleString() + '</b></span>' + slaBadge + '</div>' + reassignHtml;
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><b>#' + o.order_number + '</b><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#cbd5e1;margin-top:6px;">👤 <b>Customer:</b> ' + custLabel + '</div><div style="font-size:12px;color:#cbd5e1;margin-top:3px;">🛵 <b>Rider:</b> ' + riderLabel + '</div><div style="font-size:12px;color:#94a3b8;margin-top:3px;">📍 ' + (o.delivery_address || "Delivery") + locVerifiedBadge + '</div>' + bookTimer + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid #1f293d;"><span>Fee: <b>KES ' + Number(o.delivery_fee_kes || 0).toLocaleString() + '</b></span>' + slaBadge + '</div>' + reassignHtml;
     root.appendChild(card);
   });
 }
