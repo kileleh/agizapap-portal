@@ -22,10 +22,7 @@ async function renderDeliveriesTab() {
   hdr.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:16px;font-weight:700;">🛵 Delivery Dispatch (' + delivs.length + ')</h3><button onclick="renderDeliveriesTab()" class="btn-sm btn-util">🔄 Refresh / Sweep 5m</button></div>';
   root.appendChild(hdr);
 
-  if (!delivs.length) {
-    root.insertAdjacentHTML("beforeend", '<div class="order-card" style="text-align:center;color:#94a3b8;font-size:13px;">No delivery orders found for this location.</div>');
-    return;
-  }
+  if (!delivs.length) { root.insertAdjacentHTML("beforeend", '<div class="order-card" style="text-align:center;color:#94a3b8;font-size:13px;">No delivery orders found for this location.</div>'); return; }
 
   delivs.forEach(o => {
     const st = o.order_status, isDone = st === "DELIVERED", isActive = ["READY", "OUT_FOR_DELIVERY"].includes(st);
@@ -36,8 +33,7 @@ async function renderDeliveriesTab() {
     const estMins = Number(o.estimated_delivery_mins || 25);
     const startMs = o.notified_ready_at ? new Date(o.notified_ready_at).getTime() : new Date(o.created_at).getTime();
     const endMs = isDone && o.completed_at ? new Date(o.completed_at).getTime() : Date.now();
-    const actualMins = Math.max(1, Math.round((endMs - startMs) / 60000));
-    const diff = actualMins - estMins;
+    const actualMins = Math.max(1, Math.round((endMs - startMs) / 60000)), diff = actualMins - estMins;
     const slaBadge = isDone
       ? (diff <= 0 ? '<span style="color:#10b981;font-weight:700;">✅ ' + actualMins + 'm vs ' + estMins + 'm ETA</span>' : '<span style="color:#fca5a5;font-weight:700;">⚠️ ' + actualMins + 'm vs ' + estMins + 'm ETA (+' + diff + 'm)</span>')
       : '<span style="color:#38bdf8;font-weight:700;">⏱️ ' + actualMins + 'm elapsed / ' + estMins + 'm ETA</span>';
