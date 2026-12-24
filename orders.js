@@ -62,6 +62,7 @@ async function loadAllData(skipTabReset) {
 }
 
 async function loadOrders() {
+  await db.rpc("expire_stale_orders");
   let q = db.from("orders").select("*").eq("business_id", user.business_id);
   q = user.branch_id ? q.eq("branch_id", user.branch_id) : q.is("branch_id", null);
   const sDate = document.getElementById("orderStartDate")?.value, eDate = document.getElementById("orderEndDate")?.value;
@@ -80,7 +81,7 @@ function renderOrders() {
     const st = o.order_status;
     if (filter === "ACTIVE") return ["PAID", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(st);
     if (filter === "UNPAID") return ["UNPAID_COUNTER", "PENDING_PAYMENT"].includes(st);
-    return ["DELIVERED", "COMPLETED", "CANCELLED", "FAILED_DELIVERY"].includes(st);
+    return ["DELIVERED", "COMPLETED", "CANCELLED", "EXPIRED", "FAILED_DELIVERY"].includes(st);
   });
   document.getElementById("countBadge").textContent = list.length + " item" + (list.length === 1 ? "" : "s");
   if (!list.length) { root.innerHTML = '<div class="order-card" style="text-align:center;color:#94a3b8;font-size:13px;">No orders in this view.</div>'; return; }
