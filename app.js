@@ -9,7 +9,7 @@ function toast(msg, err) {
   const el = document.getElementById("toast");
   if (!el) return alert(msg);
   el.textContent = msg; el.style.background = err ? "#dc2626" : "var(--bluh)"; el.classList.remove("hidden");
-  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 4000);
+  clearTimeout(window._tTmr); window._tTmr = setTimeout(() => el.classList.add("hidden"), 5000);
 }
 
 function normalizeKePhone(raw) {
@@ -96,9 +96,10 @@ async function handleLogin() {
     });
     const data = await r.json();
     if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!r.ok || !row || row.ok === false || (!row.staff_id && !row.business_id && row.role !== "SUPER_ADMIN")) {
-      return toast(row?.message || row?.error || "Invalid phone or PIN", true);
+    const rawRow = Array.isArray(data) ? data[0] : data;
+    const row = rawRow?.user || rawRow?.staff || rawRow?.data || rawRow;
+    if (!r.ok || !rawRow || rawRow.ok === false || rawRow.success === false || (!row?.staff_id && !row?.business_id && row?.role !== "SUPER_ADMIN")) {
+      return toast(rawRow?.message || rawRow?.error || ("RPC: " + JSON.stringify(rawRow).slice(0, 110)), true);
     }
     user = row; store.setItem("agizapap_user", JSON.stringify(user));
     await startApp();
