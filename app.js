@@ -91,14 +91,17 @@ async function handleLogin() {
   btn.disabled = true; btn.textContent = "Signing in...";
   const { data, error } = await db.rpc("verify_staff_login", { p_phone: phone, p_pin: pin, p_device_token: getDeviceToken() });
   btn.disabled = false; btn.textContent = "Sign In";
-  if (error || !data || data.ok === false) return toast(data?.error || error?.message || "Invalid credentials", true);
-  user = data; store.setItem("agizapap_user", JSON.stringify(user)); startApp();
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row || row.ok === false || (!row.staff_id && !row.business_id && row.role !== "SUPER_ADMIN")) {
+    return toast(row?.error || error?.message || "Invalid phone or PIN", true);
+  }
+  user = row; store.setItem("agizapap_user", JSON.stringify(user)); await startApp();
 }
 
 async function startApp() {
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
-  document.getElementById("staffSubtitle").textContent = user.full_name || user.role;
+  document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name || user.role;
   document.getElementById("roleBadge").textContent = user.role_label || user.role;
   if (user.role === "SUPER_ADMIN") {
     document.getElementById("bizTitle").innerHTML = '<span style="display:inline-flex;align-items:center;padding:8px 14px;border-radius:12px;background:#10b981;color:#fff;font-size:14px;font-weight:800;">⚡ AgizaPap Platform</span>';
@@ -108,5 +111,6 @@ async function startApp() {
     if (typeof renderSuperAdminTab === "function") renderSuperAdminTab();
     return;
   }
-  await loadAllData(false);
+  if (typeof loadAllData === "function") await loadAllData(false);
+  else toast("⚠️ Missing orders_boot.js on GitHub", true);
 }
