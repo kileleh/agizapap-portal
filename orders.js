@@ -11,6 +11,7 @@ function buildTabs() {
   const nav = document.getElementById("navTabs"); nav.innerHTML = "";
   const isOwner = user.role === "OWNER";
   const tabs = [["Orders", "📋 " + lbl("order_noun", "Orders")]];
+  if (isOwner && biz.enable_delivery !== false) tabs.push(["Deliveries", "🛵 Deliveries"]);
   if (isOwner || user.perms?.can_manage_menu) tabs.push(["Catalog", "🏷️ " + lbl("catalog_noun", "Menu")]);
   if (isOwner || user.perms?.can_manage_menu) tabs.push(["Spots", "📍 " + lbl("resource_noun", "Spot") + "s & Zones"]);
   if (isOwner) tabs.push(["Settings", "⚙️ Setup"]);
@@ -28,7 +29,7 @@ function showTab(id) {
     toast("🔒 Pin your Shop/Branch GPS first to unlock the portal", true);
     id = "Spots";
   }
-  ["Orders", "Catalog", "Spots", "Settings", "SuperAdmin"].forEach(t => {
+  ["Orders", "Deliveries", "Catalog", "Spots", "Settings", "SuperAdmin"].forEach(t => {
     const el = document.getElementById("tab" + t), nb = document.getElementById("nav" + t);
     if (el) el.classList.toggle("hidden", t !== id);
     if (nb) {
@@ -41,6 +42,7 @@ function showTab(id) {
     return;
   }
   if (id === "Orders") renderOrders();
+  if (id === "Deliveries" && typeof renderDeliveriesTab === "function") renderDeliveriesTab();
   if (id === "Catalog" && typeof renderCatalogTab === "function") renderCatalogTab();
   if (id === "Spots" && typeof renderSpotsTab === "function") renderSpotsTab();
   if (id === "Settings" && typeof renderSettingsTab === "function") renderSettingsTab();
