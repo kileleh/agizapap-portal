@@ -41,15 +41,36 @@ function renderPackagesSubTab(root) {
     root.appendChild(c); syncPkgForm(); return;
   }
 
-  const listCard = elCard("📦 Available Packages (" + saPackages.length + ")");
-  listCard.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">📦 Available Packages (' + saPackages.length + ')</h3><button onclick="toggleNewPkgForm()" class="btn-sm btn-create">+ New Package</button></div>';
+  const hdr = document.createElement("div");
+  hdr.style.cssText = "grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;";
+  hdr.innerHTML = '<h3 style="font-size:17px;font-weight:800;color:#f8fafc;">📦 Available Packages (' + saPackages.length + ')</h3><button onclick="toggleNewPkgForm()" class="btn-sm btn-create">+ New Package</button>';
+  root.appendChild(hdr);
+
   saPackages.forEach(p => {
-    const bFee = Number(p.extra_branch_fee_kes || 0), brTag = p.billing_plan !== "MONTHLY_RETAINER" ? " • Shared Branch Pool" : (bFee > 0 ? " • +KES " + bFee.toLocaleString() + "/branch" : " • Branches Free");
-    const desc = (p.billing_plan === "PER_ORDER" ? "KES " + p.rate_kes + "/order • " + p.initial_units + " starter credits" : p.billing_plan === "COMMISSION" ? p.rate_kes + "% per order • Owner M-Pesa wallet" : "KES " + Number(p.rate_kes).toLocaleString() + "/mo (KES " + Number(p.annual_fee_kes || p.rate_kes * 10).toLocaleString() + "/yr) • " + p.initial_units + " days") + brTag;
-    const btns = '<div style="display:flex;gap:6px;"><button onclick="toggleNewPkgForm(\'' + p.package_id + '\')" class="btn-sm btn-util" style="height:32px;">✏️ Edit</button><button onclick="deleteSaPackage(\'' + p.package_id + '\')" class="btn-exit" style="height:32px;">Remove</button></div>';
-    listCard.appendChild(elRow('<div><b>' + p.package_name + '</b><div style="font-size:12px;color:#38bdf8;margin-top:2px;">' + desc + '</div></div>', btns));
+    const plan = p.billing_plan || "MONTHLY_RETAINER";
+    const bFee = Number(p.extra_branch_fee_kes || 0);
+    const pillStyle = plan === "PER_ORDER"
+      ? "background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;"
+      : plan === "COMMISSION"
+      ? "background:rgba(99,102,241,0.16);border:1px solid rgba(99,102,241,0.38);color:#a5b4fc;"
+      : "background:rgba(37,99,235,0.16);border:1px solid rgba(59,130,246,0.38);color:#93c5fd;";
+    const pillTxt = plan === "PER_ORDER" ? "PREPAID CREDITS" : plan === "COMMISSION" ? "COMMISSION" : "MONTHLY";
+    const priceHtml = plan === "PER_ORDER"
+      ? '<b style="color:#10b981;font-size:16px;">KES ' + Number(p.rate_kes || 0).toLocaleString() + ' / order</b>'
+      : plan === "COMMISSION"
+      ? '<b style="color:#10b981;font-size:16px;">' + Number(p.rate_kes || 0) + '% per order</b>'
+      : '<b style="color:#10b981;font-size:16px;">KES ' + Number(p.rate_kes || 0).toLocaleString() + ' / mo</b> <span style="color:#94a3b8;font-size:13px;">KES ' + Number(p.annual_fee_kes || p.rate_kes * 10).toLocaleString() + ' / yr</span>';
+    const tags = plan === "MONTHLY_RETAINER"
+      ? [p.initial_units + " Days", bFee > 0 ? "+KES " + bFee.toLocaleString() + "/branch" : "Branches Free"]
+      : plan === "PER_ORDER"
+      ? [p.initial_units + " Starter Credits", "Shared Branch Pool"]
+      : ["Owner M-Pesa Wallet", "Shared Branch Pool"];
+    const tagPills = tags.map(t => '<span style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:99px;background:#0e1422;border:1px solid #28354d;color:#cbd5e1;">' + t + '</span>').join("");
+
+    const card = document.createElement("div"); card.className = "order-card";
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><b style="font-size:16px;color:#f8fafc;">' + p.package_name + '</b><span style="font-size:10px;font-weight:800;letter-spacing:0.6px;padding:4px 9px;border-radius:7px;' + pillStyle + '">' + pillTxt + '</span></div><div style="margin-bottom:10px;">' + priceHtml + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">' + tagPills + '</div><div class="action-row"><button onclick="toggleNewPkgForm(\'' + p.package_id + '\')" class="act-btn btn-util" style="height:40px;">✏️ Edit</button><button onclick="deleteSaPackage(\'' + p.package_id + '\')" class="act-btn btn-exit" style="height:40px;">🗑️ Remove</button></div>';
+    root.appendChild(card);
   });
-  root.appendChild(listCard);
 }
 
 async function saveSaPackage() {
