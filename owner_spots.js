@@ -1,3 +1,12 @@
+function adjMaxRadius(delta) {
+  const inp = document.getElementById("delivMaxKm"), lbl = document.getElementById("delivMaxLbl"), rad = document.getElementById("radarKmTxt");
+  if (!inp) return;
+  const next = Math.max(1, Math.min(100, (Number(inp.value) || 10) + delta));
+  inp.value = next;
+  if (lbl) lbl.textContent = next + " km";
+  if (rad) rad.textContent = next + " km";
+}
+
 async function renderSpotsTab() {
   const root = document.getElementById("tabSpots"); root.innerHTML = "";
   const hasOnsite = biz.enable_onsite !== false, hasDelivery = biz.enable_delivery !== false, resNoun = lbl("resource_noun", "Spot");
@@ -7,10 +16,24 @@ async function renderSpotsTab() {
   if (hasDelivery) {
     const curLat = curBranch ? curBranch.branch_lat : biz.shop_lat;
     const curLng = curBranch ? curBranch.branch_lng : biz.shop_lng;
-    const maxKm = Math.max(0.5, Number((curBranch && curBranch.max_delivery_km) ?? biz.max_delivery_km ?? 10));
-    const gps = elCard("📍 " + locTitle + " — GPS & Max Delivery Limit");
-    const pinStatus = curLat && curLng ? '✅ Pinned (' + Number(curLat).toFixed(4) + ', ' + Number(curLng).toFixed(4) + ')' : '⚠️ Not pinned yet — pin location to unlock portal';
-    gps.insertAdjacentHTML("beforeend", '<p style="font-size:12px;color:' + (curLat ? '#10b981' : '#fbbf24') + ';margin-bottom:10px;font-weight:600;">' + pinStatus + '</p><label class="fld-lbl">Maximum Delivery Distance (km)</label><input id="delivMaxKm" type="number" step="0.5" value="' + maxKm + '" /><button onclick="saveShopGpsAndMaxKm()" class="btn-primary">📍 Pin Live GPS & Save Max Km</button><div style="margin-top:12px;padding-top:12px;border-top:1px solid #1f293d;"><label class="fld-lbl">Or Paste Coordinates / Google Maps Link (Remote Setup)</label><div style="display:flex;gap:8px;"><input id="manualCoordsInp" placeholder="-0.4833, 35.2833 or Maps URL" style="flex:1;margin:0;" /><button onclick="saveManualCoordsAndMaxKm()" class="btn-sm btn-util" style="height:46px;white-space:nowrap;">Save Pin</button></div></div>');
+    const isPinned = Boolean(curLat && curLng);
+    const maxKm = Math.max(1, Number((curBranch && curBranch.max_delivery_km) ?? biz.max_delivery_km ?? 10));
+
+    const badge = isPinned
+      ? '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#10b981;">● Pinned</span>'
+      : '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;">● Inactive</span>';
+
+    const banner = isPinned
+      ? '<div style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#10b981;font-size:12px;font-weight:600;margin-bottom:14px;">✅ Store Coordinates Locked (' + Number(curLat).toFixed(4) + ', ' + Number(curLng).toFixed(4) + ')</div>'
+      : '<div style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;font-size:12px;font-weight:600;margin-bottom:14px;">⚠️ GPS Not Pinned — Tap below to lock store coordinates</div>';
+
+    const radar = '<div style="position:relative;height:175px;border-radius:14px;background:radial-gradient(circle at center,rgba(37,99,235,0.22) 0%,rgba(14,20,34,0.95) 72%);border:1px solid #1f293d;display:flex;align-items:center;justify-content:center;margin-bottom:16px;overflow:hidden;"><div style="width:146px;height:146px;border-radius:50%;border:1px solid rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;"><div style="width:104px;height:104px;border-radius:50%;background:rgba(37,99,235,0.18);border:1.5px solid #38bdf8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><span style="font-size:18px;margin-bottom:2px;">🏪</span><b id="radarKmTxt" style="font-size:15px;color:#f8fafc;">' + maxKm + ' km</b><span style="font-size:10px;color:#94a3b8;">Delivery Radius</span></div></div></div>';
+
+    const controls = '<label class="fld-lbl">Max Delivery Radius</label><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="display:flex;align-items:center;background:#0e1422;border:1px solid #28354d;border-radius:12px;overflow:hidden;height:44px;"><input type="hidden" id="delivMaxKm" value="' + maxKm + '" /><button type="button" onclick="adjMaxRadius(-1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">−</button><span id="delivMaxLbl" style="min-width:58px;text-align:center;font-size:14px;font-weight:800;color:#f8fafc;">' + maxKm + ' km</span><button type="button" onclick="adjMaxRadius(1)" style="width:38px;height:44px;background:transparent;border:none;color:#94a3b8;font-size:18px;font-weight:700;cursor:pointer;">+</button></div><button onclick="saveShopGpsAndMaxKm()" class="btn-primary" style="flex:1;height:44px;font-size:14px;">📍 Pin Store GPS</button></div><details style="margin-top:12px;"><summary style="font-size:11px;color:#64748b;cursor:pointer;">Setting up remotely? Paste Google Maps link or coordinates</summary><div style="display:flex;gap:8px;margin-top:8px;"><input id="manualCoordsInp" placeholder="-0.4833, 35.2833 or Maps URL" style="flex:1;margin:0;height:40px;font-size:12px;" /><button onclick="saveManualCoordsAndMaxKm()" class="btn-sm btn-util" style="height:40px;white-space:nowrap;">Save Pin</button></div></details>';
+
+    const gps = elCard("Store Location & Radius");
+    gps.querySelector("h3").outerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:700;">◎ Store Location & Radius</h3>' + badge + '</div>';
+    gps.insertAdjacentHTML("beforeend", banner + radar + controls);
     root.appendChild(gps);
 
     if (!curBranch) {
