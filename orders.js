@@ -88,6 +88,7 @@ function renderOrders() {
   list.forEach(o => {
     const st = o.order_status, isDeliv = o.order_type === "DELIVERY";
     const items = (Array.isArray(o.items_json) ? o.items_json : new Array()).map(i => "• " + i.qty + "x " + i.item_name + " — KES " + Number(i.line_total_kes || 0).toLocaleString()).join("<br>");
+    const custTag = (o.customer_name ? "👤 " + o.customer_name + " • " : "") + "📞 +" + o.customer_phone;
     const modeTag = isDeliv ? "🛵 " + (o.delivery_address || "Delivery") : o.order_type === "ON_SITE" ? "🏠 " + (o.table_or_spot || "Dine-In") : "🛍️ Takeaway";
     const riderTag = isDeliv && o.rider_phone ? '<div style="font-size:11px;color:#38bdf8;margin-top:4px;">🛵 Rider: +' + o.rider_phone + '</div>' : '';
     let acts = "";
@@ -96,7 +97,7 @@ function renderOrders() {
     else if (st === "PREPARING" && (isOwner || user.perms?.can_prep_orders)) acts = '<button onclick="setOrderStatus(\'' + o.order_id + '\',\'READY\')" class="act-btn btn-create">✅ Mark Ready</button>';
     else if (st === "READY" && !isDeliv && (isOwner || user.perms?.can_dispatch_release)) acts = '<button onclick="openPinVerify(\'' + o.order_id + '\',\'' + o.order_number + '\')" class="act-btn btn-create">🔐 ' + lbl("complete_onsite_label", "Verify PIN & Release") + '</button>';
     const card = document.createElement("div"); card.className = "order-card";
-    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><b>#' + o.order_number + '</b><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">📞 +' + o.customer_phone + ' • ' + modeTag + '</div>' + riderTag + '<div class="items-box">' + items + '</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;"><span>Meal Total: <b>KES ' + Number(o.total_kes || 0).toLocaleString() + '</b></span>' + (o.delivery_fee_kes > 0 ? '<span style="color:#fbbf24;">Delivery: KES ' + Number(o.delivery_fee_kes).toLocaleString() + ' (' + (o.delivery_fee_status || "PENDING") + ')</span>' : '') + '</div>' + (acts ? '<div class="action-row">' + acts + '</div>' : '');
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><b>#' + o.order_number + '</b><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">' + custTag + ' • ' + modeTag + '</div>' + riderTag + '<div class="items-box">' + items + '</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;"><span>Meal Total: <b>KES ' + Number(o.total_kes || 0).toLocaleString() + '</b></span>' + (o.delivery_fee_kes > 0 ? '<span style="color:#fbbf24;">Delivery: KES ' + Number(o.delivery_fee_kes).toLocaleString() + ' (' + (o.delivery_fee_status || "PENDING") + ')</span>' : '') + '</div>' + (acts ? '<div class="action-row">' + acts + '</div>' : '');
     root.appendChild(card);
   });
 }
