@@ -113,7 +113,7 @@ function openPinVerify(id, num) {
 }
 
 function bootPortal() {
-  if (!db && window.supabase) db = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
   ["ACTIVE", "UNPAID", "DELIVERED"].forEach(f => {
     const b = document.getElementById("flt" + f);
     if (b) b.onclick = () => { filter = f; ["ACTIVE", "UNPAID", "DELIVERED"].forEach(x => document.getElementById("flt" + x)?.classList.toggle("active", x === f)); renderOrders(); };
