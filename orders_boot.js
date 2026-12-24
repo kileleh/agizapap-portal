@@ -57,18 +57,14 @@ async function setOrderStatus(id, next) { await db.from("orders").update({ order
 function openPinVerify(id, num) { pinTarget = id; document.getElementById("pinModalSub").textContent = "Enter customer's 4-character PIN for Order #" + num; document.getElementById("pinInput").value = ""; document.getElementById("pinModal").classList.remove("hidden"); }
 
 function applyDatePreset(preset) {
-  const nowEat = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Nairobi" }));
-  const fmt = (d) => d.toLocaleDateString("en-CA");
-  const today = fmt(nowEat), sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
+  const nowEat = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Nairobi" })), fmt = (d) => d.toLocaleDateString("en-CA"), today = fmt(nowEat);
+  const sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
   if (!sEl || !eEl) return;
   let startStr = today, endStr = today;
   if (preset === "YESTERDAY") { const y = new Date(nowEat); y.setDate(y.getDate() - 1); startStr = fmt(y); endStr = fmt(y); }
   else if (preset === "WEEK") { const w = new Date(nowEat); w.setDate(w.getDate() - 6); startStr = fmt(w); endStr = today; }
   sEl.value = startStr; eEl.value = endStr; sEl.max = endStr; eEl.min = startStr; eEl.max = today;
-  ["TODAY", "YESTERDAY", "WEEK"].forEach(k => {
-    const btn = document.getElementById("pre" + k);
-    if (btn) { btn.style.background = k === preset ? "var(--blu)" : "var(--pill)"; btn.style.color = k === preset ? "#fff" : "var(--sub)"; btn.style.borderColor = k === preset ? "var(--blu)" : "var(--ibdr)"; }
-  });
+  ["TODAY", "YESTERDAY", "WEEK"].forEach(k => { const btn = document.getElementById("pre" + k); if (btn) { btn.style.background = k === preset ? "var(--blu)" : "var(--pill)"; btn.style.color = k === preset ? "#fff" : "var(--sub)"; btn.style.borderColor = k === preset ? "var(--blu)" : "var(--ibdr)"; } });
   loadOrders();
 }
 
