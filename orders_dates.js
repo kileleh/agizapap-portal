@@ -26,11 +26,11 @@ function syncOrderDates(side) {
 }
 
 function bootPortal() {
-  if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
+  if (!db && typeof createNativeClient === "function") db = createNativeClient(_URL, _KEY);
   ["ACTIVE", "UNPAID", "DELIVERED"].forEach(f => { const b = document.getElementById("flt" + f); if (b) b.onclick = () => { filter = f; ["ACTIVE", "UNPAID", "DELIVERED"].forEach(x => document.getElementById("flt" + x)?.classList.toggle("active", x === f)); renderOrders(); }; });
   const sEl = document.getElementById("orderStartDate"), eEl = document.getElementById("orderEndDate");
   if (sEl && eEl) { sEl.onchange = () => syncOrderDates("START"); eEl.onchange = () => syncOrderDates("END"); applyDatePreset("TODAY"); }
   document.getElementById("cancelPinBtn").onclick = () => document.getElementById("pinModal").classList.add("hidden");
   document.getElementById("submitPinBtn").onclick = async () => { const val = document.getElementById("pinInput").value.trim().toUpperCase(), o = orders.find(x => x.order_id === pinTarget); if (!o || val !== String(o.handover_pin || "").toUpperCase()) return toast("❌ Wrong Handover PIN", true); await db.from("orders").update({ order_status: "DELIVERED", completed_at: new Date().toISOString() }).eq("order_id", o.order_id); document.getElementById("pinModal").classList.add("hidden"); toast("✅ Order released!"); loadOrders(); };
-  const saved = store.getItem("agizapap_user"); if (saved) { try { user = JSON.parse(saved); startApp(); } catch (e) { store.removeItem("agizapap_user"); } }
+  const saved = _store.getItem("agizapap_user"); if (saved) { try { user = JSON.parse(saved); startApp(); } catch (e) { _store.removeItem("agizapap_user"); } }
 }
