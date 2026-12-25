@@ -1,7 +1,7 @@
 var _URL = typeof SUPA_URL !== "undefined" ? SUPA_URL : ("https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co");
 var _KEY = typeof SUPA_KEY !== "undefined" ? SUPA_KEY : "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
 if (typeof db === "undefined" && typeof createNativeClient === "function") window.db = createNativeClient(_URL, _KEY);
-var store = {
+var _store = typeof store !== "undefined" ? store : {
   getItem: function(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   setItem: function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   removeItem: function(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -34,10 +34,10 @@ function getDeviceToken() {
       if (v.startsWith("DEV-")) return v;
     }
   } catch (e) {}
-  var tok = store.getItem("agizapap_dev");
+  var tok = _store.getItem("agizapap_dev");
   if (!tok) {
     tok = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase();
-    store.setItem("agizapap_dev", tok);
+    _store.setItem("agizapap_dev", tok);
   }
   return tok;
 }
@@ -110,7 +110,7 @@ function openLocationSheet() {
     b.onclick = async function() {
       ov.remove();
       user.branch_id = r.id || null;
-      store.setItem("agizapap_user", JSON.stringify(user));
+      _store.setItem("agizapap_user", JSON.stringify(user));
       await loadAllData(false);
     };
     box.appendChild(b);
@@ -165,7 +165,7 @@ async function handleLogin(pickedBranchId) {
       return toast((rawRow && (rawRow.message || rawRow.error)) || "Invalid phone or PIN", true);
     }
     user = row;
-    store.setItem("agizapap_user", JSON.stringify(user));
+    _store.setItem("agizapap_user", JSON.stringify(user));
     await startApp();
   } catch (err) {
     if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
