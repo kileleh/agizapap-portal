@@ -6,10 +6,22 @@ async function loadAllData(skipTabReset) {
   renderHeaderLocationPicker();
   if (!skipTabReset) buildTabs();
   else if (user.role === "OWNER" && isLocationGpsMissing()) showTab("Spots");
-  await loadOrders();
+  await loadOrders(false);
+  startOrderAutoRefresh();
 }
 
-async function loadOrders() {
+function startOrderAutoRefresh() {
+  if (window._ordPollTmr) return;
+  window._ordPollTmr = setInterval(() => {
+    if (document.hidden || !user || !user.business_id) return;
+    if (document.getElementById("tabOrders")?.classList.contains("hidden")) return;
+    if (!document.getElementById("pinModal")?.classList.contains("hidden")) return;
+    if (document.getElementById("locSheetOv") || document.getElementById("saEditModal")?.classList.contains("hidden") === false) return;
+    loadOrders(true);
+  }, 15000);
+}
+
+async function loadOrders(isBg) {
   if (!user || !user.business_id) return;
   const now = Date.now();
   if (!window._lastExpireRun || now - window._lastExpireRun > 60000) {
@@ -22,7 +34,15 @@ async function loadOrders() {
   if (sDate) q = q.gte("created_at", sDate + "T00:00:00+03:00");
   if (eDate) q = q.lte("created_at", eDate + "T23:59:59+03:00");
   const { data } = await q.order("created_at", { ascending: false }).limit(80);
-  orders = data || new Array(); renderOrders();
+  const next = data || new Array();
+  const sig = next.map(o => o.order_id + ":" + o.order_status + ":" + (o.delivery_fee_status || "")).join("|");
+  if (isBg && sig === window._lastOrdersSig) return;
+  if (isBg && window.scrollY > 40) {
+    window._pendingOrders = next; window._pendingSig = sig;
+    toast("🔔 New order update — scroll up to view");
+    return;
+  }
+  orders = next; window._lastOrdersSig = sig; renderOrders();
 }
 
 function renderOrders() {
