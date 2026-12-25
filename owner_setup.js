@@ -20,13 +20,13 @@ async function renderSettingsTab(keepSub) {
   const needBiz = !keepSub || !biz;
   const [bRes, sRes, rRes, brRes] = await Promise.all([
     needBiz ? db.from("businesses").select("*").eq("business_id", user.business_id).single() : Promise.resolve({ data: biz }),
-    db.from("staff_users").select("*").eq("business_id", user.business_id).order("created_at"),
+    db.from("staff_users").select("*").eq("business_id", user.business_id).neq("role", "SUPER_ADMIN").order("created_at"),
     db.from("business_roles").select("*").eq("business_id", user.business_id).order("created_at"),
     needBiz ? db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at") : Promise.resolve({ data: bizBranches })
   ]);
   if (gen !== window._setupGen) return;
   if (bRes.data) biz = bRes.data;
-  const staffList = sRes.data || [];
+  const staffList = (sRes.data || []).filter(s => s.role !== "SUPER_ADMIN");
   const rolesList = rRes.data || [];
   bizBranches = brRes.data || [];
   const frag = document.createDocumentFragment();
