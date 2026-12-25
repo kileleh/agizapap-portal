@@ -1,57 +1,60 @@
-let cachedSpots = new Array(), cachedStaff = new Array(), togglingBusy = false, setupSubTab = "PLAN";
+window._setupSub = window._setupSub || "TEAM";
+window._setupGen = 0;
 
-function setSetupSub(tab) { if (!togglingBusy) { setupSubTab = tab; renderSettingsTab(true); } }
+async function renderSettingsTab(keepSub) {
+  const root = document.getElementById("tabSettings");
+  if (!root || !user || !user.business_id) return;
+  const gen = ++window._setupGen;
+  if (!root.innerHTML.trim()) {
+    root.innerHTML = '<div class="order-card" style="text-align:center;color:var(--sub);font-size:13px;">Loading setup...</div>';
+  }
+  const [bRes, sRes, rRes, brRes] = await Promise.all([
+    db.from("businesses").select("*").eq("business_id", user.business_id).single(),
+    db.from("staff_users").select("*,business_roles(role_name)").eq("business_id", user.business_id).order("created_at"),
+    db.from("business_roles").select("*").eq("business_id", user.business_id).order("created_at"),
+    db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at")
+  ]);
+  if (gen !== window._setupGen) return;
+  if (bRes.data) biz = bRes.data;
+  const staffList = sRes.data || [];
+  const rolesList = rRes.data || [];
+  bizBranches = brRes.data || [];
+  const frag = document.createDocumentFragment();
 
-function elCard(title) {
-  const d = document.createElement("div"); d.className = "order-card";
-  const h = document.createElement("h3"); h.style.cssText = "font-size:16px;font-weight:700;margin-bottom:12px;"; h.textContent = title;
-  d.appendChild(h); return d;
-}
+  const nav = document.createElement("div");
+  nav.className = "sub-nav";
+  nav.style.gridTemplateColumns = "repeat(4,minmax(0,1fr))";
+  [["PLAN", "💎 Plan"], ["HOURS", "⏰ Hours"], ["FEATURES", "⚙️ Features"], ["TEAM", "👥 Team (" + staffList.length + ")"]].forEach(([id, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab-btn" + (window._setupSub === id ? " active" : "");
+    b.style.cssText = "font-size:11.5px;padding:9px 4px;white-space:nowrap;";
+    b.textContent = label;
+    b.onclick = () => { window._setupSub = id; renderSettingsTab(true); };
+    nav.appendChild(b);
+  });
+  frag.appendChild(nav);
 
-function elRow(leftHtml, rightHtml) {
-  const r = document.createElement("div");
-  r.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #1f293d;font-size:13px;gap:12px;";
-  r.innerHTML = leftHtml + rightHtml; return r;
-}
-
-async function renderSettingsTab(skipFetch) {
-  const root = document.getElementById("tabSettings"); root.innerHTML = "";
-  const isPaused = biz.is_open_now === false, onsiteLbl = lbl("onsite_label", "Dine-In"), plan = biz.billing_plan || "MONTHLY_RETAINER";
-  if (!skipFetch) { const { data } = await db.rpc("get_business_staff", { p_actor_id: user.staff_id, p_business_id: biz.business_id }); cachedStaff = data || new Array(); }
-
-  const nav = document.createElement("div"); nav.className = "sub-nav"; nav.style.cssText = "grid-column:1 / -1;grid-template-columns:repeat(4,1fr);margin-bottom:12px;";
-  nav.innerHTML = [["PLAN", "💎 Plan"], ["HOURS", "⏰ Hours"], ["FLAGS", "⚙️ Features"], ["TEAM", "👥 Team (" + cachedStaff.length + ")"]].map(([k, t]) => '<button onclick="setSetupSub(\'' + k + '\')" class="tab-btn ' + (setupSubTab === k ? "active" : "") + '">' + t + '</button>').join("");
-  root.appendChild(nav);
-
-  if (setupSubTab === "PLAN") {
-    const sub = elCard("💎 AgizaPap Subscription (" + (biz.subscription_status || "ACTIVE") + ")");
-    const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Active";
-    const moFee = Number(biz.monthly_fee_kes || 3500), yrFee = Number(biz.annual_fee_kes || moFee * 10), ordRate = Number(biz.per_order_fee_kes || 20);
-    let balHtml = "", payHtml = "";
-    if (plan === "PER_ORDER") {
-      balHtml = '🎟️ Remaining Balance: <b>' + (biz.order_credits ?? 0) + ' order credits</b> (KES ' + ordRate + '/order)';
-      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="50">50 Credits (KES ' + (50 * ordRate).toLocaleString() + ')</option><option value="100" selected>100 Credits (KES ' + (100 * ordRate).toLocaleString() + ')</option><option value="250">250 Credits (KES ' + (250 * ordRate).toLocaleString() + ')</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn btn-pay" style="flex:0 0 44%;height:46px;">📲 M-Pesa Top-Up</button></div>';
-    } else if (plan === "COMMISSION") {
-      balHtml = '💼 Commission Wallet: <b>KES ' + Number(biz.order_credits || 0).toLocaleString() + '</b> (' + (biz.commission_pct || 0) + '% per paid order)';
-      payHtml = '<div style="display:flex;gap:8px;margin-top:12px;"><select id="topupUnits" style="flex:1;margin-bottom:0;"><option value="500">Load KES 500</option><option value="1000" selected>Load KES 1,000</option><option value="2500">Load KES 2,500</option></select><button onclick="initiateBillingTopup(0,0)" class="act-btn btn-pay" style="flex:0 0 44%;height:46px;">📲 M-Pesa Top-Up</button></div>';
-    } else {
-      balHtml = '📅 Active Until: <b>' + exp + '</b>';
-      payHtml = '<div class="action-row" style="margin-top:12px;"><button onclick="initiateBillingTopup(30,' + moFee + ')" class="act-btn btn-pay">📲 +30 Days (KES ' + moFee.toLocaleString() + ')</button><button onclick="initiateBillingTopup(365,' + yrFee + ')" class="act-btn btn-create">🌟 +365 Days (KES ' + yrFee.toLocaleString() + ')</button></div>';
-    }
-    sub.insertAdjacentHTML("beforeend", '<p style="font-size:13px;color:#cbd5e1;">' + balHtml + '</p>' + payHtml);
-    root.appendChild(sub);
-  } else if (setupSubTab === "HOURS") {
-    const hrs = elCard("⏰ Operating Hours (EAT)");
-    hrs.insertAdjacentHTML("beforeend", '<div style="display:flex;gap:10px;"><div style="flex:1;"><label class="fld-lbl">Opens</label><input id="bizOpenTime" type="time" value="' + (biz.opening_time || "07:00").slice(0,5) + '" /></div><div style="flex:1;"><label class="fld-lbl">Closes</label><input id="bizCloseTime" type="time" value="' + (biz.closing_time || "22:00").slice(0,5) + '" /></div></div><button onclick="saveHours()" id="saveHoursBtn" class="btn-primary">Save Operating Hours</button>');
-    root.appendChild(hrs);
-  } else if (setupSubTab === "FLAGS") {
-    const tog = elCard("⚙️ Business Feature Toggles");
-    tog.appendChild(elRow('<span style="font-weight:600;">⏸️ Operations Paused</span>', '<button id="tog_is_open_now" onclick="toggleBizFlag(\'is_open_now\',' + isPaused + ')" class="' + (isPaused ? "btn-exit" : "btn-sm") + '" style="min-width:64px;height:36px;">' + (isPaused ? "ON" : "OFF") + '</button>'));
-    [["enforce_device_lock", "📱 Lock Staff to 1 Device"], ["dinein_pay_first", "💳 Pay First (" + onsiteLbl + ")"], ["enable_counter_pay", "💵 Allow Cash / Counter Pay"], ["enable_onsite", "🏠 Enable " + onsiteLbl + " / On-Site"], ["enable_pickup", "🛍️ Enable Pickup / Takeaway"], ["enable_delivery", "🛵 Enable Delivery Mode"], ["enable_item_images", "🖼️ Enable Catalog Photos"], ["track_inventory_qty", "📦 Track Live Stock Qty"], ["enable_loyalty", "🎁 Customer Loyalty Points"], ["share_loyalty_branches", "🔗 Share Loyalty Across Branches"]].forEach(([col, label]) => {
-      const isOn = ["track_inventory_qty", "enable_loyalty", "share_loyalty_branches"].includes(col) ? biz[col] === true : biz[col] !== false;
-      tog.appendChild(elRow('<span style="font-weight:600;">' + label + '</span>', '<button id="tog_' + col + '" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="' + (isOn ? "btn-sm btn-create" : "btn-sm") + '" style="min-width:64px;height:36px;">' + (isOn ? "ON" : "OFF") + '</button>'));
-    });
-    root.appendChild(tog);
-    if (typeof renderLoyaltyRulesCard === "function") renderLoyaltyRulesCard(root);
-  } else if (typeof renderTeamSubTab === "function") { await renderTeamSubTab(root); }
+  if (window._setupSub === "PLAN") {
+    const c = elCard("💎 Subscription & Plan");
+    const st = biz.subscription_status || "ACTIVE";
+    const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-GB") : "No expiry";
+    c.appendChild(elRow("<b>Status</b>", '<span class="badge">' + st + '</span>'));
+    c.appendChild(elRow("<b>Valid Until</b>", '<span style="color:var(--sub);">' + exp + '</span>'));
+    c.appendChild(elRow("<b>Branches</b>", '<span style="color:var(--sub);">' + bizBranches.length + ' active</span>'));
+    frag.appendChild(c);
+  } else if (window._setupSub === "HOURS") {
+    const c = elCard("⏰ Operating Hours & Status");
+    c.innerHTML += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><div><label class="fld-lbl">Opens At</label><input id="setOpenTime" type="time" value="' + (biz.opening_time || "07:00") + '" style="margin:0;" /></div><div><label class="fld-lbl">Closes At</label><input id="setCloseTime" type="time" value="' + (biz.closing_time || "22:00") + '" style="margin:0;" /></div></div><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;"><input id="setManualClosed" type="checkbox" ' + (biz.is_manually_closed ? "checked" : "") + ' style="width:18px;height:18px;margin:0;" /> Temporarily Close Store</label><button type="button" onclick="saveBusinessHours()" class="btn-primary">Save Operating Hours</button>';
+    frag.appendChild(c);
+  } else if (window._setupSub === "FEATURES") {
+    const c = elCard("⚙️ Store Features & Security");
+    c.innerHTML += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;"><input id="setEnDelivery" type="checkbox" ' + (biz.enable_delivery !== false ? "checked" : "") + ' style="width:18px;height:18px;margin:0;" /> Enable Delivery Orders</label><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;"><input id="setDevLock" type="checkbox" ' + (biz.enforce_device_lock ? "checked" : "") + ' style="width:18px;height:18px;margin:0;" /> Lock Staff Accounts to One Device</label><button type="button" onclick="saveBusinessFeatures()" class="btn-primary">Save Feature Settings</button>';
+    frag.appendChild(c);
+    if (typeof buildLoyaltyCard === "function") frag.appendChild(buildLoyaltyCard());
+    if (typeof buildBranchesCard === "function") frag.appendChild(buildBranchesCard());
+  } else if (typeof appendTeamAndRolesCards === "function") {
+    appendTeamAndRolesCards(frag, staffList, rolesList);
+  }
+  root.replaceChildren(frag);
 }
