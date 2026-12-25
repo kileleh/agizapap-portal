@@ -11,12 +11,37 @@ function playOrderChime() {
   } catch (e) {}
 }
 
+function renderBotPausedBanner() {
+  const tab = document.getElementById("tabOrders");
+  if (!tab) return;
+  let ban = document.getElementById("botPausedBanner");
+  if (!biz || biz.is_open_now !== false) { if (ban) ban.remove(); return; }
+  if (!ban) {
+    ban = document.createElement("div");
+    ban.id = "botPausedBanner";
+    ban.style.cssText = "background:rgba(220,38,38,0.16);border:1px solid rgba(239,68,68,0.5);border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;";
+    tab.insertBefore(ban, tab.firstChild);
+  }
+  const resumeBtn = user.role === "OWNER" ? '<button type="button" onclick="resumeBotFromDash()" class="btn-sm" style="background:#dc2626;border:none;color:#fff;height:34px;padding:0 14px;font-weight:800;">▶ Resume Bot</button>' : '';
+  ban.innerHTML = '<div style="flex:1;min-width:180px;"><div style="font-size:13px;font-weight:800;color:#fca5a5;">⏸️ WhatsApp Bot is PAUSED</div><div style="font-size:11.5px;color:#fecaca;margin-top:2px;">Customers cannot place new orders until resumed.</div></div>' + resumeBtn;
+}
+
+async function resumeBotFromDash() {
+  if (!biz) return;
+  const { error } = await db.from("businesses").update({ is_open_now: true }).eq("business_id", biz.business_id);
+  if (error) return toast(error.message, true);
+  biz.is_open_now = true;
+  renderBotPausedBanner();
+  toast("▶️ WhatsApp Bot resumed!");
+}
+
 async function loadAllData(skipTabReset) {
   if (!user || !user.business_id) return;
   const [bRes, brRes] = await Promise.all([db.from("businesses").select("*").eq("business_id", user.business_id).single(), db.from("business_branches").select("branch_id,branch_name,branch_lat,branch_lng,is_active").eq("business_id", user.business_id).order("created_at")]);
   if (bRes.data) biz = bRes.data;
   bizBranches = brRes.data || new Array();
   renderHeaderLocationPicker();
+  renderBotPausedBanner();
   if (!skipTabReset) buildTabs();
   else if (user.role === "OWNER" && isLocationGpsMissing()) showTab("Spots");
   await loadOrders(false);
@@ -36,6 +61,7 @@ function startOrderAutoRefresh() {
 
 async function loadOrders(isBg) {
   if (!user || !user.business_id) return;
+  renderBotPausedBanner();
   const now = Date.now();
   if (!window._lastExpireRun || now - window._lastExpireRun > 60000) {
     window._lastExpireRun = now;
@@ -63,6 +89,7 @@ async function loadOrders(isBg) {
 
 function renderOrders() {
   if (!user || isLocationGpsMissing()) return;
+  renderBotPausedBanner();
   const root = document.getElementById("ordersList"); root.innerHTML = "";
   const isOwner = user.role === "OWNER";
   const activeList = orders.filter(o => ["PAID", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(o.order_status));
