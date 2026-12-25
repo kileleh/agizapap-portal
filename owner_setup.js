@@ -4,9 +4,10 @@ window._setupGen = 0;
 
 function mkToggleBtn(col, isOn, invertColor) {
   const active = invertColor ? !isOn : isOn;
-  const bg = active ? "var(--blu)" : "var(--pill)";
+  const isDangerOn = invertColor && active;
+  const bg = isDangerOn ? "#dc2626" : active ? "var(--blu)" : "var(--pill)";
   const clr = active ? "#fff" : "var(--sub)";
-  const bdr = active ? "var(--blu)" : "var(--ibdr)";
+  const bdr = isDangerOn ? "#ef4444" : active ? "var(--blu)" : "var(--ibdr)";
   return '<button id="tog_' + col + '" type="button" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="btn-sm" style="min-width:66px;height:36px;background:' + bg + ';color:' + clr + ';border-color:' + bdr + ';font-weight:800;">' + (active ? "ON" : "OFF") + '</button>';
 }
 
