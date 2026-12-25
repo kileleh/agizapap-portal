@@ -1,4 +1,5 @@
 async function loadAllData(skipTabReset) {
+  if (!user || !user.business_id) return;
   const [bRes, brRes] = await Promise.all([db.from("businesses").select("*").eq("business_id", user.business_id).single(), db.from("business_branches").select("branch_id,branch_name,branch_lat,branch_lng,is_active").eq("business_id", user.business_id).order("created_at")]);
   if (bRes.data) biz = bRes.data;
   bizBranches = brRes.data || new Array();
@@ -9,6 +10,7 @@ async function loadAllData(skipTabReset) {
 }
 
 async function loadOrders() {
+  if (!user || !user.business_id) return;
   await db.rpc("expire_stale_orders");
   let q = db.from("orders").select("*").eq("business_id", user.business_id);
   q = user.branch_id ? q.eq("branch_id", user.branch_id) : q.is("branch_id", null);
@@ -20,7 +22,7 @@ async function loadOrders() {
 }
 
 function renderOrders() {
-  if (isLocationGpsMissing()) return;
+  if (!user || isLocationGpsMissing()) return;
   const root = document.getElementById("ordersList"); root.innerHTML = "";
   const isOwner = user.role === "OWNER";
   const activeList = orders.filter(o => ["PAID", "PREPARING", "READY", "OUT_FOR_DELIVERY"].includes(o.order_status));
