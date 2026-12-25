@@ -8,11 +8,12 @@ async function renderSettingsTab(keepSub) {
   if (!root.innerHTML.trim()) {
     root.innerHTML = '<div class="order-card" style="text-align:center;color:var(--sub);font-size:13px;">Loading setup...</div>';
   }
+  const needBiz = !keepSub || !biz;
   const [bRes, sRes, rRes, brRes] = await Promise.all([
-    db.from("businesses").select("*").eq("business_id", user.business_id).single(),
+    needBiz ? db.from("businesses").select("*").eq("business_id", user.business_id).single() : Promise.resolve({ data: biz }),
     db.from("staff_users").select("*,business_roles(role_name)").eq("business_id", user.business_id).order("created_at"),
     db.from("business_roles").select("*").eq("business_id", user.business_id).order("created_at"),
-    db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at")
+    needBiz ? db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at") : Promise.resolve({ data: bizBranches })
   ]);
   if (gen !== window._setupGen) return;
   if (bRes.data) biz = bRes.data;
