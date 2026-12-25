@@ -21,7 +21,9 @@ function normalizeKePhone(raw) {
 }
 
 function getDeviceToken() {
-  for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)) || ""; if (v.startsWith("DEV-")) return v; }
+  try {
+    for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)) || ""; if (v.startsWith("DEV-")) return v; }
+  } catch (e) {}
   let tok = store.getItem("agizapap_dev");
   if (!tok) { tok = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase(); store.setItem("agizapap_dev", tok); }
   return tok;
