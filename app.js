@@ -1,6 +1,6 @@
-var SUPA_URL = "https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co";
-var SUPA_KEY = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-var db = typeof createNativeClient === "function" ? createNativeClient(SUPA_URL, SUPA_KEY) : null;
+var _URL = typeof SUPA_URL !== "undefined" ? SUPA_URL : ("https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co");
+var _KEY = typeof SUPA_KEY !== "undefined" ? SUPA_KEY : "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
+var db = typeof createNativeClient === "function" ? createNativeClient(_URL, _KEY) : null;
 var store = {
   getItem: function(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   setItem: function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -45,9 +45,9 @@ function getDeviceToken() {
 async function fireUserAlert(event, orderId, extra) {
   try {
     var b = Object.assign({ event: event, order_id: orderId }, extra || {});
-    await fetch(SUPA_URL + "/functions/v1/user-alerts", {
+    await fetch(_URL + "/functions/v1/user-alerts", {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY },
+      headers: { "Content-Type": "application/json", apikey: _KEY, Authorization: "Bearer " + _KEY },
       body: JSON.stringify(b)
     });
   } catch (e) {}
@@ -122,7 +122,7 @@ function openLocationSheet() {
 async function handleLogin(pickedBranchId) {
   var btn = document.getElementById("loginBtn");
   try {
-    if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
+    if (!db && typeof createNativeClient === "function") db = createNativeClient(_URL, _KEY);
     var phone = normalizeKePhone(document.getElementById("loginPhone").value);
     var pin = String(document.getElementById("loginPin").value || "").trim();
     if (!phone) return toast("Enter a valid Kenyan phone number", true);
@@ -130,9 +130,9 @@ async function handleLogin(pickedBranchId) {
     if (btn) { btn.disabled = true; btn.textContent = "Signing in..."; }
     var payload = { p_phone: phone, p_pin: pin, p_device_id: getDeviceToken() };
     if (pickedBranchId) payload.p_branch_id = pickedBranchId;
-    var r = await fetch(SUPA_URL + "/rest/v1/rpc/verify_staff_login", {
+    var r = await fetch(_URL + "/rest/v1/rpc/verify_staff_login", {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY },
+      headers: { "Content-Type": "application/json", apikey: _KEY, Authorization: "Bearer " + _KEY },
       body: JSON.stringify(payload)
     });
     var data = await r.json();
@@ -175,7 +175,7 @@ async function handleLogin(pickedBranchId) {
 }
 
 async function startApp() {
-  if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
+  if (!db && typeof createNativeClient === "function") db = createNativeClient(_URL, _KEY);
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name || user.role;
@@ -193,3 +193,4 @@ async function startApp() {
   }
   if (typeof loadAllData === "function") await loadAllData(false);
 }
+
