@@ -1,12 +1,19 @@
-var _URL = typeof SUPA_URL !== "undefined" ? SUPA_URL : ("https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co");
-var _KEY = typeof SUPA_KEY !== "undefined" ? SUPA_KEY : "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-if (typeof db === "undefined" && typeof createNativeClient === "function") window.db = createNativeClient(_URL, _KEY);
-var _store = typeof store !== "undefined" ? store : {
+window._URL = typeof SUPA_URL !== "undefined" ? SUPA_URL : ("https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co");
+window._KEY = typeof SUPA_KEY !== "undefined" ? SUPA_KEY : "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
+if (typeof db === "undefined" && typeof createNativeClient === "function") window.db = createNativeClient(window._URL, window._KEY);
+window._store = typeof store !== "undefined" ? store : {
   getItem: function(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   setItem: function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   removeItem: function(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-var user = null, biz = null, bizBranches = [], orders = [], cachedSpots = [], filter = "ACTIVE", pinTarget = null;
+if (typeof user === "undefined") window.user = null;
+if (typeof biz === "undefined") window.biz = null;
+if (typeof bizBranches === "undefined") window.bizBranches = [];
+if (typeof orders === "undefined") window.orders = [];
+if (typeof cachedSpots === "undefined") window.cachedSpots = [];
+if (typeof filter === "undefined") window.filter = "ACTIVE";
+if (typeof pinTarget === "undefined") window.pinTarget = null;
+
 function lbl(k, def) { return (biz && biz.ui_labels && biz.ui_labels[k]) || def; }
 
 function toast(msg, err) {
