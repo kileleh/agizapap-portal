@@ -22,11 +22,11 @@ function renderOrderIntakeStatus() {
   }
   const isPaused = biz.is_open_now === false;
   bar.style.cssText = isPaused
-    ? "background:rgba(220,38,38,0.16);border:1px solid rgba(239,68,68,0.5);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;"
-    : "background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+    ? "background:rgba(220,38,38,0.16);border:1px solid rgba(239,68,68,0.5);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;"
+    : "background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;";
   bar.innerHTML = isPaused
-    ? '<span style="font-size:13px;font-weight:800;color:#fca5a5;">🔴 Not Accepting Orders (Paused)</span><span style="font-size:11px;color:#fecaca;">Toggle in Setup → Features</span>'
-    : '<span style="font-size:13px;font-weight:800;color:#6ee7b7;">🟢 Accepting Orders</span><span style="font-size:11px;color:#a7f3d0;">WhatsApp Bot Live</span>';
+    ? '<span style="font-size:13px;font-weight:800;color:#fca5a5;">🔴 Not Accepting Orders (Paused)</span>'
+    : '<span style="font-size:13px;font-weight:800;color:#6ee7b7;">🟢 Accepting Orders</span>';
 }
 
 async function loadAllData(skipTabReset) {
