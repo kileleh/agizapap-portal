@@ -11,7 +11,11 @@ async function loadAllData(skipTabReset) {
 
 async function loadOrders() {
   if (!user || !user.business_id) return;
-  await db.rpc("expire_stale_orders");
+  const now = Date.now();
+  if (!window._lastExpireRun || now - window._lastExpireRun > 60000) {
+    window._lastExpireRun = now;
+    try { db.rpc("expire_stale_orders"); } catch (e) {}
+  }
   let q = db.from("orders").select("*").eq("business_id", user.business_id);
   q = user.branch_id ? q.eq("branch_id", user.branch_id) : q.is("branch_id", null);
   const sDate = document.getElementById("orderStartDate")?.value, eDate = document.getElementById("orderEndDate")?.value;
