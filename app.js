@@ -193,7 +193,7 @@ async function startApp() {
       if (el) el.classList.add("hidden");
     });
     document.getElementById("tabSuperAdmin").classList.remove("hidden");
-    if (typeof renderSuperAdminTab === "function") renderSuperAdminTab();
+    if (typeof renderSuperAdmin === "function") await renderSuperAdmin(false);
     return;
   }
   if (typeof loadAllData === "function") await loadAllData(false);
