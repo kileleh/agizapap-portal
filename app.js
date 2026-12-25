@@ -88,6 +88,7 @@ async function switchWorkspaceBranch(branchId) {
 async function handleLogin(pickedBranchId) {
   const btn = document.getElementById("loginBtn");
   try {
+    if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
     const phone = normalizeKePhone(document.getElementById("loginPhone")?.value);
     const pin = String(document.getElementById("loginPin")?.value || "").trim();
     if (!phone) return toast("⚠️ Enter a valid Kenyan phone number", true);
@@ -126,6 +127,7 @@ async function handleLogin(pickedBranchId) {
 }
 
 async function startApp() {
+  if (!db && typeof createNativeClient === "function") db = createNativeClient(SUPA_URL, SUPA_KEY);
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name || user.role;
