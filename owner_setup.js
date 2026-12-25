@@ -20,7 +20,7 @@ async function renderSettingsTab(keepSub) {
   const needBiz = !keepSub || !biz;
   const [bRes, sRes, rRes, brRes] = await Promise.all([
     needBiz ? db.from("businesses").select("*").eq("business_id", user.business_id).single() : Promise.resolve({ data: biz }),
-    db.from("staff_users").select("*,business_roles(role_name)").eq("business_id", user.business_id).order("created_at"),
+    db.from("staff_users").select("*").eq("business_id", user.business_id).order("created_at"),
     db.from("business_roles").select("*").eq("business_id", user.business_id).order("created_at"),
     needBiz ? db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at") : Promise.resolve({ data: bizBranches })
   ]);
