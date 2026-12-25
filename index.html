@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AgizaPap Portal</title>
-  <link rel="stylesheet" href="style.css?v=2026.40" />
+  <link rel="stylesheet" href="style.css?v=2026.41" />
 </head>
 <body>
   <div id="toast" class="hidden"></div>
@@ -16,7 +16,7 @@
       <input id="loginPhone" type="tel" placeholder="07..., 01..., or +254..." autocomplete="tel" />
       <label class="fld-lbl">Staff / Owner PIN</label>
       <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 Digit PIN" />
-      <button id="loginBtn" type="button" onclick="doPortalLogin()" class="btn-primary">Sign In</button>
+      <button id="loginBtn" type="button" onclick="handleLogin()" class="btn-primary">Sign In</button>
     </div>
   </div>
   <div id="appScreen" class="hidden">
@@ -25,7 +25,7 @@
         <div id="bizTitle" style="width:100%;"></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
           <span id="staffSubtitle" style="font-size:12px;color:var(--sub);font-weight:600;"></span>
-          <span id="roleBadge" class="badge">STAFF</span>
+          <span id="roleBadge" class="badge"></span>
         </div>
       </div>
       <button id="logoutBtn" onclick="localStorage.removeItem('agizapap_user');location.reload()" class="btn-exit">↪ Sign Out</button>
@@ -56,55 +56,14 @@
   <div id="pinModal" class="modal-overlay hidden"><div class="card" style="max-width:340px;"><h3 style="font-size:17px;font-weight:700;margin-bottom:4px;">🔐 Verify Handover PIN</h3><p id="pinModalSub" class="sub"></p><input id="pinInput" type="text" maxlength="6" placeholder="PIN" style="text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;" /><div class="action-row"><button id="cancelPinBtn" class="act-btn btn-nav">Cancel</button><button id="submitPinBtn" class="act-btn btn-create">Verify & Release</button></div></div></div>
   <div id="imgModal" class="modal-overlay hidden" onclick="if(event.target===this)closePhotoModal()"><div class="card" style="max-width:380px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 id="imgModalTitle" style="font-size:15px;font-weight:700;">Item Photo</h3><button onclick="closePhotoModal()" class="btn-exit" style="height:30px;padding:0 10px;">✕</button></div><img id="imgModalPreview" src="" alt="Item Photo" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;" /></div></div>
   <div id="saEditModal" class="modal-overlay hidden" onclick="if(event.target===this)closeSaEditModal()"></div>
-  <script src="supa_client.js?v=2026.40"></script><script src="app.js?v=2026.40"></script><script src="orders.js?v=2026.40"></script><script src="orders_boot.js?v=2026.40"></script>
-  <script src="owner_deliveries.js?v=2026.40"></script><script src="rider_delivery.js?v=2026.40"></script><script src="rider_gps.js?v=2026.40"></script>
-  <script src="owner_catalog.js?v=2026.40"></script><script src="owner_catalog_list.js?v=2026.40"></script><script src="owner_catalog_actions.js?v=2026.40"></script>
-  <script src="owner_spots.js?v=2026.40"></script><script src="owner_spots_bands.js?v=2026.40"></script><script src="owner_branches.js?v=2026.40"></script>
-  <script src="owner_setup.js?v=2026.40"></script><script src="owner_setup_team.js?v=2026.40"></script><script src="owner_loyalty.js?v=2026.40"></script>
-  <script src="owner_actions.js?v=2026.40"></script><script src="owner_team_actions.js?v=2026.40"></script><script src="super_admin.js?v=2026.40"></script>
-  <script src="super_admin_actions.js?v=2026.40"></script><script src="super_admin_edit.js?v=2026.40"></script><script src="sa_packages.js?v=2026.40"></script>
-  <script src="sa_branches.js?v=2026.40"></script><script src="counter_pay.js?v=2026.40"></script><script src="sa_backup.js?v=2026.40"></script>
-  <script>
-    function showLoginAlert(msg, isErr) {
-      var t = document.getElementById("toast");
-      if (!t) return alert(msg);
-      t.textContent = msg; t.style.background = isErr ? "#dc2626" : "#1d4ed8"; t.classList.remove("hidden");
-      setTimeout(function() { t.classList.add("hidden"); }, 4000);
-    }
-    async function doPortalLogin(pickedBranchId) {
-      var btn = document.getElementById("loginBtn");
-      try {
-        if (typeof handleLogin === "function") return await handleLogin(pickedBranchId);
-        var raw = (document.getElementById("loginPhone").value || "").replace(/\D/g, "");
-        var phone = raw.length === 12 && raw.startsWith("254") ? raw : raw.length === 10 && raw.startsWith("0") ? "254" + raw.slice(1) : raw.length === 9 ? "254" + raw : "";
-        var pin = (document.getElementById("loginPin").value || "").trim();
-        if (!phone) return showLoginAlert("⚠️ Enter a valid Kenyan phone number", true);
-        if (pin.length < 4) return showLoginAlert("⚠️ Enter your 4–6 digit PIN", true);
-        btn.disabled = true; btn.textContent = "Signing in...";
-        var u = "https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co";
-        var k = "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-        var dev = localStorage.getItem("agizapap_dev") || ("DEV-" + Date.now());
-        localStorage.setItem("agizapap_dev", dev);
-        var payload = { p_phone: phone, p_pin: pin, p_device_id: dev };
-        if (pickedBranchId) payload.p_branch_id = pickedBranchId;
-        var r = await fetch(u + "/rest/v1/rpc/verify_staff_login", { method: "POST", headers: { "Content-Type": "application/json", apikey: k, Authorization: "Bearer " + k }, body: JSON.stringify(payload) });
-        var data = await r.json();
-        btn.disabled = false; btn.textContent = "Sign In";
-        var row = Array.isArray(data) ? data[0] : data;
-        if (row && row.need_branch && Array.isArray(row.branches)) {
-          var ov = document.createElement("div"); ov.id = "brPickOv"; ov.className = "modal-overlay";
-          var opts = row.branches.map(function(b) { return '<button type="button" onclick="document.getElementById(\'brPickOv\').remove();doPortalLogin(\'' + (b.branch_id || "MAIN") + '\')" style="width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1px solid #28354d;background:#0e1422;color:#f8fafc;font-size:14px;font-weight:700;cursor:pointer;">🏢 ' + (b.branch_name || "Main") + '</button>'; }).join("");
-          ov.innerHTML = '<div class="card" style="max-width:360px;"><h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Select Branch</h3><p class="sub">Choose which location to open:</p>' + opts + '</div>';
-          document.body.appendChild(ov);
-          return;
-        }
-        if (!r.ok || !row || row.ok === false || (!row.staff_id && !row.business_id && row.role !== "SUPER_ADMIN")) return showLoginAlert((row && (row.message || row.error)) || "Invalid phone or PIN", true);
-        localStorage.setItem("agizapap_user", JSON.stringify(row));
-        if (typeof startApp === "function") { window.user = row; await startApp(); }
-        else { document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appScreen").classList.remove("hidden"); }
-      } catch (e) { if (btn) { btn.disabled = false; btn.textContent = "Sign In"; } showLoginAlert("Error: " + (e && e.message ? e.message : String(e)), true); }
-    }
-    if (typeof bootPortal === "function") bootPortal();
-  </script>
+  <script src="supa_client.js?v=2026.41"></script><script src="app.js?v=2026.41"></script><script src="app_login.js?v=2026.41"></script><script src="orders.js?v=2026.41"></script><script src="orders_boot.js?v=2026.41"></script>
+  <script src="owner_deliveries.js?v=2026.41"></script><script src="rider_delivery.js?v=2026.41"></script><script src="rider_gps.js?v=2026.41"></script>
+  <script src="owner_catalog.js?v=2026.41"></script><script src="owner_catalog_list.js?v=2026.41"></script><script src="owner_catalog_actions.js?v=2026.41"></script>
+  <script src="owner_spots.js?v=2026.41"></script><script src="owner_spots_bands.js?v=2026.41"></script><script src="owner_branches.js?v=2026.41"></script>
+  <script src="owner_setup.js?v=2026.41"></script><script src="owner_setup_team.js?v=2026.41"></script><script src="owner_loyalty.js?v=2026.41"></script>
+  <script src="owner_actions.js?v=2026.41"></script><script src="owner_team_actions.js?v=2026.41"></script><script src="super_admin.js?v=2026.41"></script>
+  <script src="super_admin_actions.js?v=2026.41"></script><script src="super_admin_edit.js?v=2026.41"></script><script src="sa_packages.js?v=2026.41"></script>
+  <script src="sa_branches.js?v=2026.41"></script><script src="counter_pay.js?v=2026.41"></script><script src="sa_backup.js?v=2026.41"></script>
+  <script>if (typeof bootPortal === "function") bootPortal();</script>
 </body>
 </html>
