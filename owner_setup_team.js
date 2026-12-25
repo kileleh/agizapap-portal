@@ -5,6 +5,9 @@ window.showAddRole = window.showAddRole || false;
 window.cachedStaff = window.cachedStaff || [];
 window.cachedBizRoles = window.cachedBizRoles || [];
 
+function toggleAddRoleForm() { window.showAddRole = !window.showAddRole; renderSettingsTab(true); }
+function toggleAddStaffForm() { window.showAddStaff = !window.showAddStaff; renderSettingsTab(true); }
+
 function appendTeamAndRolesCards(frag, staffList, rolesList) {
   window.cachedStaff = staffList || [];
   window.cachedBizRoles = rolesList || [];
@@ -29,7 +32,7 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
   if (window._teamSub === "ROLES") {
     const rc = document.createElement("div");
     rc.className = "order-card";
-    rc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">🏷️ Custom Roles (' + rolesList.length + ')</h3><button type="button" onclick="window.showAddRole=!window.showAddRole;renderSettingsTab(true)" class="btn-sm btn-create">' + (window.showAddRole ? "✕ Close" : "+ New Role") + '</button></div>';
+    rc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">🏷️ Custom Roles (' + rolesList.length + ')</h3><button type="button" onclick="toggleAddRoleForm()" class="btn-sm btn-create">' + (window.showAddRole ? "✕ Close" : "+ New Role") + '</button></div>';
     if (window.showAddRole) {
       const permBoxes = [
         ["can_manage_menu", "Manage Menu & Zones"],
@@ -40,7 +43,7 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
       ].map(([k, lblTxt]) => '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;"><input type="checkbox" class="rl-perm" value="' + k + '" style="width:17px;height:17px;margin:0;" /> ' + lblTxt + '</label>').join("");
       const form = document.createElement("div");
       form.style.cssText = "padding:12px;margin-bottom:12px;border-radius:12px;background:var(--inp);border:1px solid var(--ibdr);";
-      form.innerHTML = '<label class="fld-lbl">Role Name</label><input id="rlName" type="text" placeholder="e.g. Cashier & Kitchen" /><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;"><input id="rlIsRider" type="checkbox" style="width:17px;height:17px;margin:0;" /> Delivery Rider Role</label>' + permBoxes + '<button type="button" onclick="saveNewCustomRole()" class="btn-primary">Save Role</button>';
+      form.innerHTML = '<label class="fld-lbl">Role Name</label><input id="rlName" type="text" placeholder="e.g. Cashier & Kitchen" /><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;"><input id="rlIsRider" type="checkbox" style="width:17px;height:17px;margin:0;" /> Delivery Rider Role</label>' + permBoxes + '<button id="saveRoleBtn" type="button" onclick="saveNewCustomRole()" class="btn-primary">Save Role</button>';
       rc.appendChild(form);
     }
     rolesList.forEach(r => {
@@ -55,7 +58,7 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
 
   const tc = document.createElement("div");
   tc.className = "order-card";
-  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">👥 Team Members (' + staffList.length + ')</h3><button type="button" onclick="window.showAddStaff=!window.showAddStaff;renderSettingsTab(true)" class="btn-sm btn-create">' + (window.showAddStaff ? "✕ Close" : "+ Add Member") + '</button></div>';
+  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">👥 Team Members (' + staffList.length + ')</h3><button type="button" onclick="toggleAddStaffForm()" class="btn-sm btn-create">' + (window.showAddStaff ? "✕ Close" : "+ Add Member") + '</button></div>';
   if (window.showAddStaff) {
     const roleOpts = '<option value="STAFF">General Staff</option><option value="RIDER">Delivery Rider</option>' + rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
     const form = document.createElement("div");
@@ -64,7 +67,8 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
     tc.appendChild(form);
   }
   staffList.forEach(s => {
-    const rName = s.business_roles?.role_name || s.role;
+    const customRole = s.custom_role_id ? rolesList.find(r => r.role_id === s.custom_role_id) : null;
+    const rName = customRole ? customRole.role_name : s.role;
     const devLine = s.allowed_device_id ? '<div style="font-size:11px;color:#38bdf8;margin-top:2px;">📱 Device Locked (' + s.allowed_device_id + ')</div>' : '';
     const left = '<b>' + (s.full_name || s.phone) + '</b> <span class="badge">' + rName + '</span><div style="font-size:11.5px;color:var(--sub);margin-top:3px;">' + s.phone + ' • PIN: ' + (s.staff_pin || "****") + '</div>' + devLine;
     let right = "";
@@ -79,29 +83,34 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
 }
 
 async function saveNewCustomRole() {
-  if (togglingBusy) return;
-  const name = document.getElementById("rlName").value.trim();
+  if (window.togglingBusy) return;
+  const name = (document.getElementById("rlName")?.value || "").trim();
   if (!name) return toast("⚠️ Enter role name", true);
   const isRider = !!document.getElementById("rlIsRider")?.checked;
   const perms = {};
   document.querySelectorAll(".rl-perm:checked").forEach(cb => { perms[cb.value] = true; });
-  togglingBusy = true;
+  const btn = document.getElementById("saveRoleBtn");
+  window.togglingBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
   try {
     const { error } = await db.from("business_roles").insert({ business_id: biz.business_id, role_name: name, is_rider: isRider, permissions: perms });
     if (error) return toast(error.message, true);
     window.showAddRole = false;
     toast("✅ Role created!");
     await renderSettingsTab(true);
-  } finally { togglingBusy = false; }
+  } finally {
+    window.togglingBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Save Role"; }
+  }
 }
 
 async function deleteCustomRole(roleId) {
-  if (togglingBusy || !window.confirm("⚠️ Delete this custom role?")) return;
-  togglingBusy = true;
+  if (window.togglingBusy || !window.confirm("⚠️ Delete this custom role?")) return;
+  window.togglingBusy = true;
   try {
     const { error } = await db.from("business_roles").delete().eq("role_id", roleId);
     if (error) return toast(error.message, true);
     toast("Role removed");
     await renderSettingsTab(true);
-  } finally { togglingBusy = false; }
+  } finally { window.togglingBusy = false; }
 }
