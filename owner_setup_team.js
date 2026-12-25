@@ -4,6 +4,9 @@ window.showAddStaff = window.showAddStaff || false;
 window.showAddRole = window.showAddRole || false;
 window.cachedStaff = window.cachedStaff || [];
 window.cachedBizRoles = window.cachedBizRoles || [];
+window.notifyUserEvent = window.notifyUserEvent || async function(ev, phone, name, role, bizName, pin) {
+  if (typeof fireUserAlert === "function") await fireUserAlert(ev, null, { phone, full_name: name, role_label: role, business_name: bizName, pin });
+};
 
 function toggleAddRoleForm() { window.showAddRole = !window.showAddRole; renderSettingsTab(true); }
 function toggleAddStaffForm() { window.showAddStaff = !window.showAddStaff; renderSettingsTab(true); }
