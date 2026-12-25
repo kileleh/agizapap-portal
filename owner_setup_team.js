@@ -15,10 +15,11 @@ function fmtPhone(p) { const d = String(p || "").replace(/\D/g, ""); return d.le
 function getIni(n) { const p = String(n || "ST").trim().split(/\s+/); return ((p[0]?.[0] || "") + (p[1]?.[0] || p[0]?.[1] || "")).toUpperCase() || "ST"; }
 
 function appendTeamAndRolesCards(frag, staffList, rolesList) {
-  window.cachedStaff = staffList || [];
+  const visibleStaff = (staffList || []).filter(s => s.role !== "SUPER_ADMIN");
+  window.cachedStaff = visibleStaff;
   window.cachedBizRoles = rolesList || [];
   const subNav = document.createElement("div"); subNav.className = "sub-nav"; subNav.style.gridTemplateColumns = "1fr 1fr";
-  [["MEMBERS", "👥 Team (" + staffList.length + ")"], ["ROLES", "🏷️ Roles (" + rolesList.length + ")"]].forEach(([id, label]) => {
+  [["MEMBERS", "👥 Team (" + visibleStaff.length + ")"], ["ROLES", "🏷️ Roles (" + rolesList.length + ")"]].forEach(([id, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "tab-btn" + (window._teamSub === id ? " active" : ""); b.textContent = label;
     b.onclick = () => { window._teamSub = id; renderSettingsTab(true); }; subNav.appendChild(b);
   });
@@ -32,28 +33,30 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
 
   const tc = document.createElement("div"); tc.className = "order-card";
   const mBtn = window.showAddStaff ? '<button type="button" onclick="toggleAddStaffForm()" style="' + CLOSE_BTN + '">✕ Close</button>' : '<button type="button" onclick="toggleAddStaffForm()" class="btn-sm" style="background:#10b981;border:none;color:#fff;height:36px;padding:0 14px;font-weight:800;">+ Add Member</button>';
-  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;"><span style="color:#10b981;">👥</span> Team Members (' + staffList.length + ')</h3>' + mBtn + '</div>';
+  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;"><span style="color:#10b981;">👥</span> Team Members (' + visibleStaff.length + ')</h3>' + mBtn + '</div>';
   if (window.showAddStaff) {
-    const opts = '<option value="STAFF">General Staff</option><option value="RIDER">Delivery Rider</option>' + rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
     const form = document.createElement("div"); form.style.cssText = "padding:12px;margin-bottom:12px;border-radius:12px;background:var(--inp);border:1px solid var(--ibdr);";
-    form.innerHTML = '<label class="fld-lbl">Full Name</label><input id="stName" type="text" placeholder="e.g. Jane Chepkoech" /><label class="fld-lbl">Kenyan Phone Number</label><input id="stPhone" type="tel" placeholder="07..., 01..., or +254..." /><label class="fld-lbl">Role</label><select id="stRole">' + opts + '</select><button type="button" onclick="addStaffMember()" class="btn-primary">Save & Send PIN</button>';
+    if (!rolesList.length) {
+      form.innerHTML = '<p style="font-size:13px;color:var(--sub);margin-bottom:10px;">Create at least one role under the <b>Roles</b> tab before adding team members.</p><button type="button" onclick="window._teamSub=\'ROLES\';window.showAddRole=true;renderSettingsTab(true)" class="btn-primary">+ Create First Role</button>';
+    } else {
+      const opts = rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
+      form.innerHTML = '<label class="fld-lbl">Full Name</label><input id="stName" type="text" placeholder="e.g. Jane Chepkoech" /><label class="fld-lbl">Kenyan Phone Number</label><input id="stPhone" type="tel" placeholder="07..., 01..., or +254..." /><label class="fld-lbl">Role</label><select id="stRole">' + opts + '</select><button type="button" onclick="addStaffMember()" class="btn-primary">Save & Send PIN</button>';
+    }
     tc.appendChild(form);
   }
-  staffList.forEach(s => {
+  visibleStaff.forEach(s => {
     const cr = s.custom_role_id ? rolesList.find(r => r.role_id === s.custom_role_id) : null;
-    const rName = (cr ? cr.role_name : s.role).toUpperCase(), isSup = s.role === "SUPER_ADMIN", isOwn = s.role === "OWNER";
-    const avSty = isSup ? "background:rgba(139,92,246,0.18);color:#c4b5fd;" : isOwn ? "background:rgba(16,185,129,0.18);color:#6ee7b7;" : "background:rgba(59,130,246,0.18);color:#93c5fd;";
-    const bdgSty = avSty + "border:1px solid " + (isSup ? "rgba(139,92,246,0.35)" : isOwn ? "rgba(16,185,129,0.35)" : "rgba(59,130,246,0.35)") + ";";
+    const rName = (cr ? cr.role_name : s.role).toUpperCase(), isOwn = s.role === "OWNER";
+    const avSty = isOwn ? "background:rgba(16,185,129,0.18);color:#6ee7b7;" : "background:rgba(59,130,246,0.18);color:#93c5fd;";
+    const bdgSty = avSty + "border:1px solid " + (isOwn ? "rgba(16,185,129,0.35)" : "rgba(59,130,246,0.35)") + ";";
     const devBdg = s.allowed_device_id ? '<div style="margin-top:8px;"><span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;font-size:11px;font-weight:700;">📱 Device Locked • ' + s.allowed_device_id + '</span></div>' : '';
     const row = document.createElement("div"); row.style.cssText = "padding:14px 0;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:10px;";
     row.innerHTML = '<div style="display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;border-radius:50%;' + avSty + 'display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;">' + getIni(s.full_name || s.phone) + '</div><div style="min-width:0;flex:1;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:14.5px;color:var(--txt);">' + (s.full_name || s.phone) + '</b><span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:800;' + bdgSty + '">' + rName + '</span></div><div style="font-size:12px;color:var(--sub);margin-top:4px;">' + fmtPhone(s.phone) + ' • PIN: ••••</div>' + devBdg + '</div></div>';
     let acts = "";
     if (s.allowed_device_id) acts += '<button type="button" onclick="resetStaffDevice(\'' + s.phone + '\')" class="btn-sm" style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;height:34px;padding:0 12px;">🔓 Unlock</button>';
-    if (!isSup) {
-      acts += '<button type="button" onclick="resetStaffPin(\'' + s.phone + '\')" class="btn-sm btn-nav" style="height:34px;padding:0 12px;">🔑 Reset PIN</button>';
-      if (!isOwn) acts += '<button type="button" onclick="toggleStaffActive(\'' + s.phone + '\',' + (!s.is_active) + ')" class="btn-sm" style="' + (s.is_active ? "background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;" : "background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;") + 'height:34px;padding:0 12px;">● ' + (s.is_active ? 'Active' : 'Off') + '</button>';
-    }
-    if (acts) row.innerHTML += '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">' + acts + '</div>';
+    acts += '<button type="button" onclick="resetStaffPin(\'' + s.phone + '\')" class="btn-sm btn-nav" style="height:34px;padding:0 12px;">🔑 Reset PIN</button>';
+    if (!isOwn) acts += '<button type="button" onclick="toggleStaffActive(\'' + s.phone + '\',' + (!s.is_active) + ')" class="btn-sm" style="' + (s.is_active ? "background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;" : "background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;") + 'height:34px;padding:0 12px;">● ' + (s.is_active ? 'Active' : 'Off') + '</button>';
+    row.innerHTML += '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;">' + acts + '</div>';
     tc.appendChild(row);
   });
   frag.appendChild(tc);
