@@ -27,8 +27,6 @@ async function markCounterPaid(orderId) {
   }
 
   if (typeof fireUserAlert === "function") await fireUserAlert("ORDER_PAID", orderId);
-  filter = "ACTIVE";
-  ["ACTIVE", "UNPAID", "DELIVERED"].forEach(x => document.getElementById("flt" + x)?.classList.toggle("active", x === "ACTIVE"));
   toast("✅ Payment confirmed — moved to Active!");
   await loadOrders(false);
 }
