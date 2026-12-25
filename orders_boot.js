@@ -1,3 +1,16 @@
+function playOrderChime() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
 async function loadAllData(skipTabReset) {
   if (!user || !user.business_id) return;
   const [bRes, brRes] = await Promise.all([db.from("businesses").select("*").eq("business_id", user.business_id).single(), db.from("business_branches").select("branch_id,branch_name,branch_lat,branch_lng,is_active").eq("business_id", user.business_id).order("created_at")]);
@@ -37,11 +50,14 @@ async function loadOrders(isBg) {
   const next = data || new Array();
   const sig = next.map(o => o.order_id + ":" + o.order_status + ":" + (o.delivery_fee_status || "")).join("|");
   if (isBg && sig === window._lastOrdersSig) return;
-  if (isBg && window.scrollY > 40) {
-    window._pendingOrders = next; window._pendingSig = sig;
-    toast("🔔 New order update — scroll up to view");
-    return;
+  const prevIds = window._knownOrderIds || new Set();
+  const brandNew = isBg && window._knownOrderIds ? next.filter(o => !prevIds.has(o.order_id)) : [];
+  window._knownOrderIds = new Set(next.map(o => o.order_id));
+  if (brandNew.length) {
+    playOrderChime();
+    toast("🔔 New Order #" + brandNew[0].order_number + (brandNew.length > 1 ? " (+" + (brandNew.length - 1) + " more)" : "") + " arrived!");
   }
+  if (isBg && window.scrollY > 40) return;
   orders = next; window._lastOrdersSig = sig; renderOrders();
 }
 
