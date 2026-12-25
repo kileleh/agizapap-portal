@@ -35,7 +35,7 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
   if (window._teamSub === "ROLES") {
     const rc = document.createElement("div");
     rc.className = "order-card";
-    rc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">🏷️ Custom Roles (' + rolesList.length + ')</h3><button type="button" onclick="toggleAddRoleForm()" class="btn-sm btn-create">' + (window.showAddRole ? "✕ Close" : "+ New Role") + '</button></div>';
+    rc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">🏷️ Custom Roles (' + rolesList.length + ')</h3><button type="button" onclick="toggleAddRoleForm()" class="btn-sm ' + (window.showAddRole ? "btn-danger" : "btn-create") + '">' + (window.showAddRole ? "✕ Close" : "+ New Role") + '</button></div>';
     if (window.showAddRole) {
       const permBoxes = [
         ["can_manage_menu", "Manage Menu & Zones"],
@@ -61,7 +61,7 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
 
   const tc = document.createElement("div");
   tc.className = "order-card";
-  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">👥 Team Members (' + staffList.length + ')</h3><button type="button" onclick="toggleAddStaffForm()" class="btn-sm btn-create">' + (window.showAddStaff ? "✕ Close" : "+ Add Member") + '</button></div>';
+  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">👥 Team Members (' + staffList.length + ')</h3><button type="button" onclick="toggleAddStaffForm()" class="btn-sm ' + (window.showAddStaff ? "btn-danger" : "btn-create") + '">' + (window.showAddStaff ? "✕ Close" : "+ Add Member") + '</button></div>';
   if (window.showAddStaff) {
     const roleOpts = '<option value="STAFF">General Staff</option><option value="RIDER">Delivery Rider</option>' + rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
     const form = document.createElement("div");
