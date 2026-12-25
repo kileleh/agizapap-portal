@@ -1,6 +1,6 @@
 var _URL = typeof SUPA_URL !== "undefined" ? SUPA_URL : ("https:/" + "/gtlwoytrhmfiqanuhdil.supabase.co");
 var _KEY = typeof SUPA_KEY !== "undefined" ? SUPA_KEY : "sb_publishable_o92i3MCyxJr5kF6siH8J9g_ALXUz9DW";
-var db = typeof createNativeClient === "function" ? createNativeClient(_URL, _KEY) : null;
+if (typeof db === "undefined" && typeof createNativeClient === "function") window.db = createNativeClient(_URL, _KEY);
 var store = {
   getItem: function(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   setItem: function(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -122,7 +122,6 @@ function openLocationSheet() {
 async function handleLogin(pickedBranchId) {
   var btn = document.getElementById("loginBtn");
   try {
-    if (!db && typeof createNativeClient === "function") db = createNativeClient(_URL, _KEY);
     var phone = normalizeKePhone(document.getElementById("loginPhone").value);
     var pin = String(document.getElementById("loginPin").value || "").trim();
     if (!phone) return toast("Enter a valid Kenyan phone number", true);
@@ -175,7 +174,6 @@ async function handleLogin(pickedBranchId) {
 }
 
 async function startApp() {
-  if (!db && typeof createNativeClient === "function") db = createNativeClient(_URL, _KEY);
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("staffSubtitle").textContent = user.full_name || user.staff_name || user.role;
@@ -193,4 +191,3 @@ async function startApp() {
   }
   if (typeof loadAllData === "function") await loadAllData(false);
 }
-
