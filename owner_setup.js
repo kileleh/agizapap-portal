@@ -1,94 +1,119 @@
-window.togglingBusy = window.togglingBusy || false;
-window._setupSub = window._setupSub || "FEATURES";
-window._setupGen = 0;
+window.store = window.store || _store;
+window._teamSub = window._teamSub || "MEMBERS";
+window.showAddStaff = window.showAddStaff || false;
+window.showAddRole = window.showAddRole || false;
+window.cachedStaff = window.cachedStaff || [];
+window.cachedBizRoles = window.cachedBizRoles || [];
+window.notifyUserEvent = window.notifyUserEvent || async function(ev, phone, name, role, bizName, pin) {
+  if (typeof fireUserAlert === "function") await fireUserAlert(ev, null, { phone, full_name: name, role_label: role, business_name: bizName, pin });
+};
 
-function mkToggleBtn(col, isOn, invertColor) {
-  const active = invertColor ? !isOn : isOn;
-  const bg = active ? "var(--blu)" : "var(--pill)";
-  const clr = active ? "#fff" : "var(--sub)";
-  const bdr = active ? "var(--blu)" : "var(--ibdr)";
-  return '<button id="tog_' + col + '" type="button" onclick="toggleBizFlag(\'' + col + '\',' + (!isOn) + ')" class="btn-sm" style="min-width:66px;height:36px;background:' + bg + ';color:' + clr + ';border-color:' + bdr + ';font-weight:800;">' + (active ? "ON" : "OFF") + '</button>';
-}
+function toggleAddRoleForm() { window.showAddRole = !window.showAddRole; renderSettingsTab(true); }
+function toggleAddStaffForm() { window.showAddStaff = !window.showAddStaff; renderSettingsTab(true); }
 
-async function renderSettingsTab(keepSub) {
-  const root = document.getElementById("tabSettings");
-  if (!root || !user || !user.business_id) return;
-  const gen = ++window._setupGen;
-  if (!root.innerHTML.trim()) {
-    root.innerHTML = '<div class="order-card" style="text-align:center;color:var(--sub);font-size:13px;">Loading setup...</div>';
-  }
-  const needBiz = !keepSub || !biz;
-  const [bRes, sRes, rRes, brRes] = await Promise.all([
-    needBiz ? db.from("businesses").select("*").eq("business_id", user.business_id).single() : Promise.resolve({ data: biz }),
-    db.from("staff_users").select("*").eq("business_id", user.business_id).order("created_at"),
-    db.from("business_roles").select("*").eq("business_id", user.business_id).order("created_at"),
-    needBiz ? db.from("business_branches").select("*").eq("business_id", user.business_id).order("created_at") : Promise.resolve({ data: bizBranches })
-  ]);
-  if (gen !== window._setupGen) return;
-  if (bRes.data) biz = bRes.data;
-  const staffList = sRes.data || [];
-  const rolesList = rRes.data || [];
-  bizBranches = brRes.data || [];
-  const frag = document.createDocumentFragment();
+function appendTeamAndRolesCards(frag, staffList, rolesList) {
+  window.cachedStaff = staffList || [];
+  window.cachedBizRoles = rolesList || [];
 
-  const nav = document.createElement("div");
-  nav.className = "sub-nav";
-  nav.style.gridTemplateColumns = "repeat(4,minmax(0,1fr))";
-  [["PLAN", "💎 Plan"], ["HOURS", "⏰ Hours"], ["FEATURES", "⚙️ Features"], ["TEAM", "👥 Team (" + staffList.length + ")"]].forEach(([id, label]) => {
+  const subNav = document.createElement("div");
+  subNav.className = "sub-nav";
+  subNav.style.gridTemplateColumns = "1fr 1fr";
+  [["MEMBERS", "👥 Team (" + staffList.length + ")"], ["ROLES", "🏷️ Roles (" + rolesList.length + ")"]].forEach(([id, label]) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "tab-btn" + (window._setupSub === id ? " active" : "");
-    b.style.cssText = "font-size:11.5px;padding:9px 4px;white-space:nowrap;";
+    b.className = "tab-btn" + (window._teamSub === id ? " active" : "");
     b.textContent = label;
-    b.onclick = () => { window._setupSub = id; renderSettingsTab(true); };
-    nav.appendChild(b);
+    b.onclick = () => { window._teamSub = id; renderSettingsTab(true); };
+    subNav.appendChild(b);
   });
-  frag.appendChild(nav);
+  frag.appendChild(subNav);
 
-  if (window._setupSub === "PLAN") {
-    const c = elCard("💎 Subscription & Plan");
-    const plan = biz.billing_plan || "MONTHLY_RETAINER";
-    const st = biz.subscription_status || "ACTIVE";
-    const exp = biz.subscription_expires_at ? new Date(biz.subscription_expires_at).toLocaleDateString("en-GB") : "No expiry";
-    c.appendChild(elRow("<b>Status</b>", '<span class="badge">' + st + '</span>'));
-    c.appendChild(elRow("<b>Billing Plan</b>", '<span style="color:var(--sub);">' + plan + '</span>'));
-    if (plan === "PER_ORDER") {
-      c.appendChild(elRow("<b>Prepaid Credits</b>", '<b>' + Number(biz.order_credits || 0) + ' orders</b>'));
-    } else {
-      c.appendChild(elRow("<b>Valid Until</b>", '<span style="color:var(--sub);">' + exp + '</span>'));
+  const pinCard = elCard("🔐 My Security (Change PIN)");
+  pinCard.innerHTML += '<div style="display:flex;gap:8px;"><input id="myNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 Digit PIN" style="margin:0;flex:1;" /><button type="button" onclick="changeMyPin()" class="btn-sm btn-create" style="height:44px;padding:0 18px;">Update</button></div>';
+  frag.appendChild(pinCard);
+
+  if (window._teamSub === "ROLES") {
+    const rc = document.createElement("div");
+    rc.className = "order-card";
+    rc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">🏷️ Custom Roles (' + rolesList.length + ')</h3><button type="button" onclick="toggleAddRoleForm()" class="btn-sm ' + (window.showAddRole ? "btn-danger" : "btn-create") + '">' + (window.showAddRole ? "✕ Close" : "+ New Role") + '</button></div>';
+    if (window.showAddRole) {
+      const permBoxes = [
+        ["can_manage_menu", "Manage Menu & Zones"],
+        ["can_collect_cash", "Confirm Cash / Counter Pay"],
+        ["can_prep_orders", "Prepare & Mark Orders Ready"],
+        ["can_dispatch_release", "Verify Handover PIN & Release"],
+        ["can_assign_riders", "Dispatch & Assign Riders"]
+      ].map(([k, lblTxt]) => '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;"><input type="checkbox" class="rl-perm" value="' + k + '" style="width:17px;height:17px;margin:0;" /> ' + lblTxt + '</label>').join("");
+      const form = document.createElement("div");
+      form.style.cssText = "padding:12px;margin-bottom:12px;border-radius:12px;background:var(--inp);border:1px solid var(--ibdr);";
+      form.innerHTML = '<label class="fld-lbl">Role Name</label><input id="rlName" type="text" placeholder="e.g. Cashier & Kitchen" /><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;"><input id="rlIsRider" type="checkbox" style="width:17px;height:17px;margin:0;" /> Delivery Rider Role</label>' + permBoxes + '<button id="saveRoleBtn" type="button" onclick="saveNewCustomRole()" class="btn-primary">Save Role</button>';
+      rc.appendChild(form);
     }
-    const topBox = document.createElement("div");
-    topBox.style.cssText = "margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr);";
-    topBox.innerHTML = '<label class="fld-lbl">' + (plan === "PER_ORDER" ? "Top Up Order Credits" : "Renew Subscription (KES)") + '</label><div style="display:flex;gap:8px;"><input id="topupUnits" type="number" value="' + (plan === "PER_ORDER" ? "100" : "1500") + '" style="margin:0;flex:1;" /><button type="button" onclick="initiateBillingTopup()" class="btn-sm btn-create" style="height:44px;padding:0 16px;">📲 Pay via M-Pesa</button></div>';
-    c.appendChild(topBox);
-    frag.appendChild(c);
-  } else if (window._setupSub === "HOURS") {
-    const c = elCard("⏰ Operating Hours");
-    c.innerHTML += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"><div><label class="fld-lbl">Opens At</label><input id="bizOpenTime" type="time" value="' + (biz.opening_time || "07:00") + '" style="margin:0;" /></div><div><label class="fld-lbl">Closes At</label><input id="bizCloseTime" type="time" value="' + (biz.closing_time || "22:00") + '" style="margin:0;" /></div></div><button id="saveHoursBtn" type="button" onclick="saveHours()" class="btn-primary">Save Operating Hours</button>';
-    frag.appendChild(c);
-  } else if (window._setupSub === "FEATURES") {
-    const c = elCard("⚙️ Business Feature Toggles");
-    const toggles = [
-      ["⏸️ Operations Paused", "is_open_now", biz.is_open_now !== false, true],
-      ["📱 Lock Staff to 1 Device", "enforce_device_lock", !!biz.enforce_device_lock, false],
-      ["💳 Pay First (Dine-In)", "pay_first_onsite", biz.pay_first_onsite !== false, false],
-      ["💵 Allow Cash / Counter Pay", "allow_counter_pay", biz.allow_counter_pay !== false, false],
-      ["🏠 Enable Dine-In / On-Site", "enable_onsite", biz.enable_onsite !== false, false],
-      ["🛍️ Enable Pickup / Takeaway", "enable_pickup", biz.enable_pickup !== false, false],
-      ["🛵 Enable Delivery Mode", "enable_delivery", biz.enable_delivery !== false, false],
-      ["🖼️ Enable Catalog Photos", "enable_catalog_photos", biz.enable_catalog_photos !== false, false],
-      ["📦 Track Live Stock Qty", "track_inventory_qty", !!biz.track_inventory_qty, false],
-      ["🎁 Customer Loyalty Points", "enable_loyalty", !!biz.enable_loyalty, false],
-      ["🔗 Share Loyalty Across Branches", "share_loyalty_branches", !!biz.share_loyalty_branches, false]
-    ];
-    toggles.forEach(([label, col, val, invert]) => {
-      c.appendChild(elRow('<span style="font-weight:700;font-size:14px;">' + label + '</span>', mkToggleBtn(col, val, invert)));
+    rolesList.forEach(r => {
+      const pKeys = Object.keys(r.permissions || {}).filter(k => r.permissions[k]);
+      const left = '<b>' + r.role_name + '</b>' + (r.is_rider ? ' <span class="badge">RIDER</span>' : '') + '<div style="font-size:11px;color:var(--sub);margin-top:2px;">' + (pKeys.length ? pKeys.join(", ") : "View only") + '</div>';
+      const right = '<button type="button" onclick="deleteCustomRole(\'' + r.role_id + '\')" class="btn-sm btn-danger">Delete</button>';
+      rc.appendChild(elRow(left, right));
     });
-    frag.appendChild(c);
-    if (biz.enable_loyalty && typeof buildLoyaltyCard === "function") frag.appendChild(buildLoyaltyCard());
-    if (typeof buildBranchesCard === "function") frag.appendChild(buildBranchesCard());
-  } else if (typeof appendTeamAndRolesCards === "function") {
-    appendTeamAndRolesCards(frag, staffList, rolesList);
+    frag.appendChild(rc);
+    return;
   }
-  root.replaceChildren(frag);
+
+  const tc = document.createElement("div");
+  tc.className = "order-card";
+  tc.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="font-size:16px;font-weight:700;">👥 Team Members (' + staffList.length + ')</h3><button type="button" onclick="toggleAddStaffForm()" class="btn-sm ' + (window.showAddStaff ? "btn-danger" : "btn-create") + '">' + (window.showAddStaff ? "✕ Close" : "+ Add Member") + '</button></div>';
+  if (window.showAddStaff) {
+    const roleOpts = '<option value="STAFF">General Staff</option><option value="RIDER">Delivery Rider</option>' + rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
+    const form = document.createElement("div");
+    form.style.cssText = "padding:12px;margin-bottom:12px;border-radius:12px;background:var(--inp);border:1px solid var(--ibdr);";
+    form.innerHTML = '<label class="fld-lbl">Full Name</label><input id="stName" type="text" placeholder="e.g. Jane Chepkoech" /><label class="fld-lbl">Kenyan Phone Number</label><input id="stPhone" type="tel" placeholder="07..., 01..., or +254..." /><label class="fld-lbl">Role</label><select id="stRole">' + roleOpts + '</select><button type="button" onclick="addStaffMember()" class="btn-primary">Save & Send PIN</button>';
+    tc.appendChild(form);
+  }
+  staffList.forEach(s => {
+    const customRole = s.custom_role_id ? rolesList.find(r => r.role_id === s.custom_role_id) : null;
+    const rName = customRole ? customRole.role_name : s.role;
+    const devLine = s.allowed_device_id ? '<div style="font-size:11px;color:#38bdf8;margin-top:2px;">📱 Device Locked (' + s.allowed_device_id + ')</div>' : '';
+    const left = '<b>' + (s.full_name || s.phone) + '</b> <span class="badge">' + rName + '</span><div style="font-size:11.5px;color:var(--sub);margin-top:3px;">' + s.phone + ' • PIN: ' + (s.staff_pin || "****") + '</div>' + devLine;
+    let right = "";
+    if (s.role !== "OWNER") {
+      right = '<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;">' +
+        (s.allowed_device_id ? '<button type="button" onclick="resetStaffDevice(\'' + s.phone + '\')" class="btn-sm btn-nav">📱 Unlock</button>' : '') +
+        '<div style="display:flex;gap:5px;"><button type="button" onclick="resetStaffPin(\'' + s.phone + '\')" class="btn-sm btn-nav">🔑 PIN</button><button type="button" onclick="toggleStaffActive(\'' + s.phone + '\',' + (!s.is_active) + ')" class="btn-sm ' + (s.is_active ? 'btn-nav' : 'btn-danger') + '">' + (s.is_active ? 'Active' : 'Off') + '</button></div></div>';
+    }
+    tc.appendChild(elRow(left, right));
+  });
+  frag.appendChild(tc);
+}
+
+async function saveNewCustomRole() {
+  if (window.togglingBusy) return;
+  const name = (document.getElementById("rlName")?.value || "").trim();
+  if (!name) return toast("⚠️ Enter role name", true);
+  const isRider = !!document.getElementById("rlIsRider")?.checked;
+  const perms = {};
+  document.querySelectorAll(".rl-perm:checked").forEach(cb => { perms[cb.value] = true; });
+  const btn = document.getElementById("saveRoleBtn");
+  window.togglingBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+  try {
+    const { error } = await db.from("business_roles").insert({ business_id: biz.business_id, role_name: name, is_rider: isRider, permissions: perms });
+    if (error) return toast(error.message, true);
+    window.showAddRole = false;
+    toast("✅ Role created!");
+    await renderSettingsTab(true);
+  } finally {
+    window.togglingBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Save Role"; }
+  }
+}
+
+async function deleteCustomRole(roleId) {
+  if (window.togglingBusy || !window.confirm("⚠️ Delete this custom role?")) return;
+  window.togglingBusy = true;
+  try {
+    const { error } = await db.from("business_roles").delete().eq("role_id", roleId);
+    if (error) return toast(error.message, true);
+    toast("Role removed");
+    await renderSettingsTab(true);
+  } finally { window.togglingBusy = false; }
 }
