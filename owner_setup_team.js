@@ -25,10 +25,6 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
   });
   frag.appendChild(subNav);
 
-  const pinCard = elCard("🔐 My Security (Change PIN)");
-  pinCard.innerHTML += '<div style="display:flex;gap:8px;"><input id="myNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New 4–6 Digit PIN" style="margin:0;flex:1;" /><button type="button" onclick="changeMyPin()" class="btn-sm btn-create" style="height:44px;padding:0 18px;">Update</button></div>';
-  frag.appendChild(pinCard);
-
   if (window._teamSub === "ROLES") { if (typeof appendRolesCard === "function") appendRolesCard(frag, rolesList); return; }
 
   const tc = document.createElement("div"); tc.className = "order-card";
