@@ -39,19 +39,22 @@ function appendTeamAndRolesCards(frag, staffList, rolesList) {
     if (!rolesList.length) {
       form.innerHTML = '<p style="font-size:13px;color:var(--sub);margin-bottom:10px;">Create at least one role under the <b>Roles</b> tab before adding team members.</p><button type="button" onclick="window._teamSub=\'ROLES\';window.showAddRole=true;renderSettingsTab(true)" class="btn-primary">+ Create First Role</button>';
     } else {
-      const opts = rolesList.map(r => '<option value="CUSTOM:' + r.role_id + '">' + r.role_name + '</option>').join("");
-      form.innerHTML = '<label class="fld-lbl">Full Name</label><input id="stName" type="text" placeholder="e.g. Jane Chepkoech" /><label class="fld-lbl">Kenyan Phone Number</label><input id="stPhone" type="tel" placeholder="07..., 01..., or +254..." /><label class="fld-lbl">Role</label><select id="stRole">' + opts + '</select><button type="button" onclick="addStaffMember()" class="btn-primary">Save & Send PIN</button>';
+      const roleBoxes = rolesList.map(r => '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer;"><input type="checkbox" class="st-role-cb" value="' + r.role_id + '" style="width:17px;height:17px;margin:0;" /> <span>' + r.role_name + '</span></label>').join("");
+      form.innerHTML = '<label class="fld-lbl">Full Name</label><input id="stName" type="text" placeholder="e.g. John Doe" /><label class="fld-lbl">Kenyan Phone Number</label><input id="stPhone" type="tel" placeholder="e.g. 0712 345 678" /><label class="fld-lbl">Assign Roles (Select one or more)</label><div style="margin-bottom:12px;">' + roleBoxes + '</div><button type="button" onclick="addStaffMember()" class="btn-primary">Save & Send PIN</button>';
     }
     tc.appendChild(form);
   }
   visibleStaff.forEach(s => {
-    const cr = s.custom_role_id ? rolesList.find(r => r.role_id === s.custom_role_id) : null;
-    const rName = (cr ? cr.role_name : s.role).toUpperCase(), isOwn = s.role === "OWNER";
+    const ids = Array.isArray(s.custom_role_ids) && s.custom_role_ids.length ? s.custom_role_ids : (s.custom_role_id ? [s.custom_role_id] : []);
+    const matched = ids.map(id => rolesList.find(r => r.role_id === id)?.role_name).filter(Boolean);
+    const roleLabels = matched.length ? matched : [s.role];
+    const isOwn = s.role === "OWNER";
     const avSty = isOwn ? "background:rgba(16,185,129,0.18);color:#6ee7b7;" : "background:rgba(59,130,246,0.18);color:#93c5fd;";
     const bdgSty = avSty + "border:1px solid " + (isOwn ? "rgba(16,185,129,0.35)" : "rgba(59,130,246,0.35)") + ";";
+    const badgesHtml = roleLabels.map(lbl => '<span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:800;' + bdgSty + '">' + String(lbl).toUpperCase() + '</span>').join("");
     const devBdg = s.allowed_device_id ? '<div style="margin-top:8px;"><span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fbbf24;font-size:11px;font-weight:700;">📱 Device Locked • ' + s.allowed_device_id + '</span></div>' : '';
     const row = document.createElement("div"); row.style.cssText = "padding:14px 0;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:10px;";
-    row.innerHTML = '<div style="display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;border-radius:50%;' + avSty + 'display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;">' + getIni(s.full_name || s.phone) + '</div><div style="min-width:0;flex:1;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:14.5px;color:var(--txt);">' + (s.full_name || s.phone) + '</b><span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:800;' + bdgSty + '">' + rName + '</span></div><div style="font-size:12px;color:var(--sub);margin-top:4px;">' + fmtPhone(s.phone) + ' • PIN: ••••</div>' + devBdg + '</div></div>';
+    row.innerHTML = '<div style="display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;border-radius:50%;' + avSty + 'display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;">' + getIni(s.full_name || s.phone) + '</div><div style="min-width:0;flex:1;"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b style="font-size:14.5px;color:var(--txt);">' + (s.full_name || s.phone) + '</b>' + badgesHtml + '</div><div style="font-size:12px;color:var(--sub);margin-top:4px;">' + fmtPhone(s.phone) + ' • PIN: ••••</div>' + devBdg + '</div></div>';
     let acts = "";
     if (s.allowed_device_id) acts += '<button type="button" onclick="resetStaffDevice(\'' + s.phone + '\')" class="btn-sm" style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;height:34px;padding:0 12px;">🔓 Unlock</button>';
     acts += '<button type="button" onclick="resetStaffPin(\'' + s.phone + '\')" class="btn-sm btn-nav" style="height:34px;padding:0 12px;">🔑 Reset PIN</button>';
