@@ -11,6 +11,20 @@ function playOrderChime() {
   } catch (e) {}
 }
 
+function fmtOrderTime(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString("en-GB", {
+      timeZone: "Africa/Nairobi",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    });
+  } catch (e) { return ""; }
+}
+
 function renderOrderIntakeStatus() {
   const tab = document.getElementById("tabOrders");
   if (!tab || !biz) return;
@@ -104,6 +118,8 @@ function renderOrders() {
     const items = (Array.isArray(o.items_json) ? o.items_json : new Array()).map(i => "• " + i.qty + "x " + i.item_name + " — KES " + Number(i.line_total_kes || 0).toLocaleString()).join("<br>");
     const custTag = (o.customer_name ? "👤 " + o.customer_name + " • " : "") + "📞 +" + o.customer_phone;
     const modeTag = isDeliv ? "🛵 " + (o.delivery_address || "Delivery") : o.order_type === "ON_SITE" ? "🏠 " + (o.table_or_spot || "Dine-In") : "🛍️ Takeaway";
+    const timeStr = fmtOrderTime(o.created_at);
+    const timeTag = timeStr ? '<span style="font-size:11px;color:var(--sub);font-weight:600;margin-left:6px;">• 🕒 ' + timeStr + '</span>' : '';
     const riderTag = isDeliv && o.rider_phone ? '<div style="font-size:11px;color:#38bdf8;margin-top:4px;">🛵 Rider: +' + o.rider_phone + '</div>' : '';
     const noteText = String(o.customer_notes || o.special_instructions || "").trim();
     const noteTag = noteText ? '<div style="margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fde68a;font-size:12px;">📝 <b>Note:</b> ' + noteText.replace(/</g, "&lt;") + '</div>' : '';
@@ -113,7 +129,7 @@ function renderOrders() {
     else if (st === "PREPARING" && (isOwner || user.perms?.can_prep_orders)) acts = '<button onclick="setOrderStatus(\'' + o.order_id + '\',\'READY\')" class="act-btn btn-create">✅ Mark Ready</button>';
     else if (st === "READY" && !isDeliv && (isOwner || user.perms?.can_dispatch_release)) acts = '<button onclick="openPinVerify(\'' + o.order_id + '\',\'' + o.order_number + '\')" class="act-btn btn-create">🔐 ' + lbl("complete_onsite_label", "Verify PIN & Release") + '</button>';
     const card = document.createElement("div"); card.className = "order-card";
-    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><b>#' + o.order_number + '</b><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">' + custTag + ' • ' + modeTag + '</div>' + riderTag + '<div class="items-box">' + items + '</div>' + noteTag + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;"><span>Meal Total: <b>KES ' + Number(o.total_kes || 0).toLocaleString() + '</b></span>' + (o.delivery_fee_kes > 0 ? '<span style="color:#fbbf24;">Delivery: KES ' + Number(o.delivery_fee_kes).toLocaleString() + ' (' + (o.delivery_fee_status || "PENDING") + ')</span>' : '') + '</div>' + (acts ? '<div class="action-row">' + acts + '</div>' : '');
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="display:flex;align-items:center;flex-wrap:wrap;"><b>#' + o.order_number + '</b>' + timeTag + '</div><span class="badge">' + st + '</span></div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">' + custTag + ' • ' + modeTag + '</div>' + riderTag + '<div class="items-box">' + items + '</div>' + noteTag + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;"><span>Meal Total: <b>KES ' + Number(o.total_kes || 0).toLocaleString() + '</b></span>' + (o.delivery_fee_kes > 0 ? '<span style="color:#fbbf24;">Delivery: KES ' + Number(o.delivery_fee_kes).toLocaleString() + ' (' + (o.delivery_fee_status || "PENDING") + ')</span>' : '') + '</div>' + (acts ? '<div class="action-row">' + acts + '</div>' : '');
     root.appendChild(card);
   });
 }
