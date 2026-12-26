@@ -1,3 +1,10 @@
+function openMyPinModal() {
+  const cEl = document.getElementById("curMyPin"), nEl = document.getElementById("myNewPin");
+  if (cEl) cEl.value = "";
+  if (nEl) nEl.value = "";
+  document.getElementById("myPinModal")?.classList.remove("hidden");
+}
+
 async function addStaffMember() {
   if (window.togglingBusy) return;
   const name = document.getElementById("stName").value.trim();
@@ -71,14 +78,27 @@ async function resetStaffPin(phone) {
 
 async function changeMyPin() {
   if (window.togglingBusy) return;
-  const np = document.getElementById("myNewPin").value.trim();
-  if (!/^\d{4,6}$/.test(np)) return toast("Enter 4 to 6 digits", true);
+  const cur = (document.getElementById("curMyPin")?.value || "").trim();
+  const np = (document.getElementById("myNewPin")?.value || "").trim();
+  if (!/^\d{4,6}$/.test(cur)) return toast("⚠️ Enter your current PIN", true);
+  if (!/^\d{4,6}$/.test(np)) return toast("⚠️ New PIN must be 4 to 6 digits", true);
+  if (cur === np) return toast("⚠️ New PIN must be different from current PIN", true);
+
+  const btn = document.getElementById("saveMyPinBtn");
   window.togglingBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = "Verifying..."; }
   try {
+    const { data: row, error: chkErr } = await db.from("staff_users").select("staff_pin").eq("staff_id", user.staff_id).single();
+    if (chkErr || !row || String(row.staff_pin || "").trim() !== cur) return toast("❌ Current PIN is incorrect", true);
+
     const { data, error } = await db.rpc("manage_staff_member", { p_actor_id: user.staff_id, p_action: "CHANGE_MY_PIN", p_pin: np });
     if (error || !data?.ok) return toast(error?.message || data?.error || "Failed", true);
     user.staff_pin = np; user.pin_code = np; store.setItem("agizapap_user", JSON.stringify(user));
-    await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz.business_name, np);
-    document.getElementById("myNewPin").value = ""; toast("PIN updated!");
-  } finally { window.togglingBusy = false; }
+    if (typeof notifyUserEvent === "function") await notifyUserEvent("PIN_CHANGED", user.phone, user.staff_name || user.full_name, user.role, biz?.business_name || "AgizaPap", np);
+    document.getElementById("myPinModal")?.classList.add("hidden");
+    toast("✅ PIN updated!");
+  } finally {
+    window.togglingBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Update PIN"; }
+  }
 }
